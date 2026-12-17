@@ -5,12 +5,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getNaraboxCatalog, getNaraboxShowAvailability } from "@/lib/narabox.functions";
-import { compactMovieGrid, mixNewestFirst, naraboxToMixed, type MixedTitle, type NaraboxKind } from "@/lib/narabox";
+import { getNaraboxCatalog, getNaraboxFirst, getNaraboxShowAvailability } from "@/lib/narabox.functions";
+import { compactMovieGrid, mixNewestFirst, naraboxToMixed, type MixedTitle, type NaraboxCard } from "@/lib/narabox";
 import { listAllEpisodes, listLuoTitles } from "@/lib/luo";
 import { availableVjs, matchesVj, vjInfo, vjKey } from "@/lib/vj";
 
 type KindFilter = "all" | "movie" | "series";
+type NaraboxLists = { movies: NaraboxCard[]; shows: NaraboxCard[] };
+const SAVED_KEY = "mmx-narabox-newest";
 
 /** Luganda uploads and Narabox movies/series in one newest-first grid. */
 export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
@@ -22,7 +24,26 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
   const fetchCatalog = useServerFn(getNaraboxCatalog);
   const fetchAvailability = useServerFn(getNaraboxShowAvailability);
   const catalog = useQuery({ queryKey: ["narabox-catalog"], queryFn: () => fetchCatalog(), staleTime: 5 * 60_000, retry: 2 });
-  const showIds = (catalog.data?.shows ?? []).map((s) => s.id);
+  // The full list takes Narabox many seconds, so the newest titles are asked for separately
+  // and the last list this device saw is shown at once while both load.
+  const fetchFirst = useServerFn(getNaraboxFirst);
+  const first = useQuery({ queryKey: ["narabox-first"], queryFn: () => fetchFirst(), staleTime: 2 * 60_000, retry: 1 });
+  const [saved, setSaved] = useState<NaraboxLists | null>(null);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "null") as NaraboxLists | null;
+      if (raw && Array.isArray(raw.movies) && Array.isArray(raw.shows)) setSaved(raw);
+    } catch { /* no saved copy */ }
+  }, []);
+  const live = catalog.data ?? first.data;
+  useEffect(() => {
+    if (!live) return;
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ movies: live.movies.slice(0, 150), shows: live.shows.slice(0, 40) }));
+    } catch { /* storage full or blocked */ }
+  }, [live]);
+  const lists = live ?? saved;
+  const showIds = (lists?.shows ?? []).map((s) => s.id);
   const chunks = Array.from({ length: Math.ceil(showIds.length / 30) }, (_, i) => showIds.slice(i * 30, i * 30 + 30));
   const availability = useQueries({
     queries: chunks.map((ids) => ({
@@ -47,8 +68,8 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
   }));
   const all = mixNewestFirst(
     uploaded,
-    (catalog.data?.movies ?? []).map((i) => naraboxToMixed(i, "movies")),
-    (catalog.data?.shows ?? []).filter((s) => playableEpisodes[s.id] !== 0).map((i) => naraboxToMixed(i, "tv-shows")),
+    (lists?.movies ?? []).map((i) => naraboxToMixed(i, "movies")),
+    (lists?.shows ?? []).filter((s) => playableEpisodes[s.id] !== 0).map((i) => naraboxToMixed(i, "tv-shows")),
   );
   const q = search.toLowerCase().trim();
   const items = all.filter(
@@ -67,8 +88,8 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
     if (k && t.poster && !vjArt.has(k)) vjArt.set(k, t.poster);
   }
 
-  const pending = catalog.isPending;
-  const failed = catalog.isError;
+  const pending = !lists && (catalog.isPending || first.isPending);
+  const failed = !lists && catalog.isError;
   // Render in steps so thousands of posters never freeze the page.
   const [shown, setShown] = useState(120);
   useEffect(() => {

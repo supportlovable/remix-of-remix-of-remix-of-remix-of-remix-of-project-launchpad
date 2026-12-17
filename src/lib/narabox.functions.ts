@@ -33,7 +33,16 @@ const slim = (i: Raw): NaraboxCard => ({
   releaseDate: i.releaseDate, createdAt: i.createdAt ?? null,
 });
 const newest = (a: NaraboxCard, b: NaraboxCard) => (Date.parse(b.createdAt ?? "") || 0) - (Date.parse(a.createdAt ?? "") || 0);
-let catalogCache: { at: number; value: { movies: NaraboxCard[]; shows: NaraboxCard[] } } | null = null;
+type Catalog = { movies: NaraboxCard[]; shows: NaraboxCard[] };
+let catalogCache: { at: number; value: Catalog } | null = null;
+let catalogLoading: Promise<Catalog> | null = null;
+let firstCache: { at: number; value: Catalog } | null = null;
+
+const unique = (rows: Raw[]) => [...new Map(rows.map((r) => [r.id, r])).values()];
+const toCatalog = (movies: Raw[], shows: Raw[]): Catalog => ({
+  movies: unique(movies).filter((m) => !!m.videoUrl && m.is_playable !== false).map(slim).sort(newest),
+  shows: unique(shows).filter((s) => s.is_playable !== false).map(slim).sort(newest),
+});
 
 async function readAll(kind: "movies" | "tv-shows") {
   const per = 500;
@@ -44,18 +53,39 @@ async function readAll(kind: "movies" | "tv-shows") {
   return [first, ...rest].flatMap((r) => (Array.isArray(r.data) ? (r.data as Raw[]) : []));
 }
 
-/** Every Narabox movie and series in one go, newest first; movies without a video are dropped. */
-export async function loadNaraboxCatalog() {
+/**
+ * Every Narabox movie and series, newest first; movies without a video are dropped.
+ * The whole list takes Narabox over ten seconds, so a remembered copy is served at once
+ * and renewed behind the scenes.
+ */
+export async function loadNaraboxCatalog(): Promise<Catalog> {
   if (catalogCache && Date.now() - catalogCache.at < 5 * 60_000) return catalogCache.value;
-  const [movies, shows] = await Promise.all([readAll("movies"), readAll("tv-shows")]);
-  const unique = (rows: Raw[]) => [...new Map(rows.map((r) => [r.id, r])).values()];
-  const value = {
-    movies: unique(movies).filter((m) => !!m.videoUrl && m.is_playable !== false).map(slim).sort(newest),
-    shows: unique(shows).filter((s) => s.is_playable !== false).map(slim).sort(newest),
-  };
-  catalogCache = { at: Date.now(), value };
+  catalogLoading ??= Promise.all([readAll("movies"), readAll("tv-shows")])
+    .then(([movies, shows]) => {
+      const value = toCatalog(movies, shows);
+      catalogCache = { at: Date.now(), value };
+      return value;
+    })
+    .finally(() => { catalogLoading = null; });
+  if (catalogCache) {
+    catalogLoading.catch(() => undefined);
+    return catalogCache.value;
+  }
+  return catalogLoading;
+}
+
+/** Only the newest titles: one small request per kind, so the page has posters in about a second. */
+export async function loadNaraboxFirst(): Promise<Catalog> {
+  if (catalogCache) return { movies: catalogCache.value.movies.slice(0, 48), shows: catalogCache.value.shows.slice(0, 30) };
+  if (firstCache && Date.now() - firstCache.at < 2 * 60_000) return firstCache.value;
+  const page = (kind: string, per: number) => readNarabox(`${kind}?page=1&per_page=${per}&sort=latest&order=desc`);
+  const [movies, shows] = await Promise.all([page("movies", 48), page("tv-shows", 30)]);
+  const rows = (r: { data?: unknown }) => (Array.isArray(r.data) ? (r.data as Raw[]) : []);
+  const value = toCatalog(rows(movies), rows(shows));
+  firstCache = { at: Date.now(), value };
   return value;
 }
+export const getNaraboxFirst = createServerFn({ method: "GET" }).handler(() => loadNaraboxFirst());
 export const getNaraboxCatalog = createServerFn({ method: "GET" }).handler(() => loadNaraboxCatalog());
 
 /** How many episodes of each series really have a video (series with none are hidden). */
