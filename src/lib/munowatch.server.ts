@@ -60,8 +60,25 @@ async function getSession(staleToken?: string) {
   return session;
 }
 
-/** GET a protected Munowatch route; `path` receives the partner account id. */
-export async function munoGet(path: (uid: number) => string): Promise<unknown> {
+/** Munowatch blocks an account that asks too fast ("Unusual activity"), so list calls run one at a time with a pause. */
+const GAP_MS = 450;
+let tail: Promise<unknown> = Promise.resolve();
+let blockedUntil = 0;
+let strikes = 0;
+
+function paced<T>(job: () => Promise<T>): Promise<T> {
+  const run = tail.then(job, job);
+  tail = run.then(() => undefined, () => undefined).then(() => new Promise((r) => setTimeout(r, GAP_MS)));
+  return run;
+}
+
+/** Seconds left before Munowatch may be asked again (0 when clear). */
+export function munoCooldown() {
+  return Math.max(0, Math.ceil((blockedUntil - Date.now()) / 1000));
+}
+
+async function request(path: (uid: number) => string): Promise<unknown> {
+  if (Date.now() < blockedUntil) throw new MunowatchUnavailable("Munowatch is busy.");
   const { key } = credentials();
   const call = (s: Session) => fetch(`${BASE}${path(s.uid)}`, {
     headers: { "X-Api-Key": key, Accept: "application/json", Authorization: `Bearer ${s.token}` },
@@ -73,9 +90,24 @@ export async function munoGet(path: (uid: number) => string): Promise<unknown> {
     s = await getSession(s.token);
     res = await call(s);
   }
+  if (res.status === 429) {
+    strikes = Math.min(strikes + 1, 5);
+    blockedUntil = Date.now() + 60_000 * 2 ** (strikes - 1);
+    console.error("[munowatch] asked to slow down; pausing", munoCooldown(), "s");
+    throw new MunowatchUnavailable("Munowatch is busy.");
+  }
   if (!res.ok) {
     console.error("[munowatch] request failed", res.status);
     throw new MunowatchUnavailable("Munowatch is temporarily unavailable.");
   }
+  strikes = 0;
   return res.json();
+}
+
+/**
+ * GET a protected Munowatch route; `path` receives the site account id.
+ * `urgent` (one title a visitor opened) skips the queue that list paging waits in.
+ */
+export function munoGet(path: (uid: number) => string, urgent = false): Promise<unknown> {
+  return urgent ? request(path) : paced(() => request(path));
 }

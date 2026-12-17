@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,13 +35,21 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
   });
   const fetchMunoSeeds = useServerFn(getMunowatchSeeds);
   const fetchMunoCollection = useServerFn(getMunowatchCollection);
-  const muno = useQuery({ queryKey: ["munowatch-seeds"], queryFn: () => fetchMunoSeeds(), staleTime: 10 * 60_000, retry: 1 });
+  const muno = useQuery({ queryKey: ["munowatch-seeds"], queryFn: () => fetchMunoSeeds(), staleTime: 30 * 60_000, retry: 1 });
+  // Collections load two at a time: asking Munowatch for everything at once gets the site account blocked.
+  const queryClient = useQueryClient();
+  const munoList = muno.data?.collections ?? [];
+  const munoSettled = munoList.filter((c) => {
+    const status = queryClient.getQueryState(["munowatch-collection", c.pipe, c.id])?.status;
+    return status === "success" || status === "error";
+  }).length;
   const munoCollections = useQueries({
-    queries: (muno.data?.collections ?? []).map((c) => ({
+    queries: munoList.map((c, i) => ({
       queryKey: ["munowatch-collection", c.pipe, c.id],
       queryFn: () => fetchMunoCollection({ data: { pipe: c.pipe, id: c.id } }),
-      staleTime: 10 * 60_000,
-      retry: 1,
+      staleTime: 60 * 60_000,
+      retry: false,
+      enabled: i < munoSettled + 2,
     })),
   });
   const playableEpisodes: Record<number, number> = Object.assign({}, ...availability.map((a) => a.data ?? {}));
