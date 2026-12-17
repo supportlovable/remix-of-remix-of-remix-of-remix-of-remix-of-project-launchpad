@@ -1,0 +1,110 @@
+{
+  "source": "code-archive (moviemaxwebv33-main.zip, a Lovable TanStack Start project)",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "full TanStack Start app (routes, components, lib, tests) plus electron/, mobile-app/ and relay folders",
+      "outcome": "imported as-is",
+      "status": "verified",
+      "next_action": "none; build OK, 178 tests pass, home and plans render with live catalog, main routes return 200"
+    },
+    {
+      "capability": "assets",
+      "source": "public/ and src/assets/",
+      "outcome": "imported",
+      "status": "imported",
+      "next_action": "4 asset pointers (2 Windows installers, TV APK, developer poster wall) point at earlier projects; not confirmed to resolve from this project, re-upload the files if the links fail"
+    },
+    {
+      "capability": "schema",
+      "source": "owner's own Supabase project (database-config.ts defaults) + Firebase Firestore",
+      "outcome": "kept on the owner's existing services; this project's rules make Firebase and that database deliberate choices",
+      "status": "pending_user_decision",
+      "next_action": "owner decides whether to move data to Lovable Cloud"
+    },
+    {
+      "capability": "records",
+      "source": "Firestore collections and the owner's Supabase tables",
+      "outcome": "stay live in the owner's services; no export attached",
+      "status": "pending",
+      "next_action": "only needed if moving to Lovable Cloud"
+    },
+    {
+      "capability": "auth identities",
+      "source": "Firebase Auth (email, Google One Tap, phone)",
+      "outcome": "kept on Firebase per project rule",
+      "status": "pending_user_decision",
+      "next_action": "owner decides whether to move users to Lovable Cloud"
+    },
+    {
+      "capability": "authorization",
+      "source": "Firebase ID token verification + assigned user_roles, admin-guard.server.ts",
+      "outcome": "preserved",
+      "status": "imported",
+      "next_action": "verify with a signed-in admin"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "Cloudflare R2 via external r2upload Worker",
+      "outcome": "preserved",
+      "status": "imported",
+      "next_action": "none"
+    },
+    {
+      "capability": "external providers",
+      "source": "PayPal, Whop, pawaPay, Relworx backend, MovieBox/Narabox catalogs, Resend, WhatsApp gateways",
+      "outcome": "preserved; keys live in server-only code per project rule, optional env overrides not set here",
+      "status": "imported",
+      "next_action": "verify a checkout opens with a signed-in buyer"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "/api/public/* (movie, stream, subtitle, song, admin-upload, desktop, v1 API), sitemaps, /.well-known",
+      "outcome": "preserved",
+      "status": "imported",
+      "next_action": "spot-check after publishing"
+    },
+    {
+      "capability": "AI",
+      "source": "/api/doc-chat (Lovable AI gateway when LOVABLE_API_KEY exists, else Pollinations)",
+      "outcome": "preserved",
+      "status": "imported",
+      "next_action": "none"
+    },
+    {
+      "capability": "schedules",
+      "source": "none (crons: [])",
+      "outcome": "none",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "secrets",
+      "source": ".env held only the previous project's Lovable Cloud connection values",
+      "outcome": "not imported; previous Cloud integration files and its start.ts middleware left out because this project has no Lovable Cloud",
+      "status": "imported",
+      "next_action": "optional overrides (RESEND_API_KEY, WhatsApp, SUPABASE_SERVICE_ROLE_KEY) only if the owner wants them"
+    },
+    {
+      "capability": "android signing key",
+      "source": "mobile-app/app/moviemax.keystore",
+      "outcome": "left out of the import as a private key",
+      "status": "pending_user_decision",
+      "next_action": "owner confirms whether to store it in the project"
+    },
+    {
+      "capability": "cutover",
+      "source": "wrangler.jsonc / vercel.json independent deploys, luofilm.site",
+      "outcome": "config files preserved",
+      "status": "imported",
+      "next_action": "owner publishes when ready"
+    },
+    {
+      "capability": "verification",
+      "source": "-",
+      "outcome": "build, 178 tests, browser check of / and /plans",
+      "status": "partial",
+      "next_action": "signed-in flows, payments, uploads and published endpoints still unverified"
+    }
+  ]
+}
