@@ -15,21 +15,38 @@ function credentials() {
   return { key, email, password, deviceId: process.env["MUNOWATCH_DEVICE_ID"] || "moviemax-web-partner" };
 }
 
-async function login(): Promise<Session> {
-  const c = credentials();
+type AuthReply = { access_token?: string; error?: boolean; error_msg?: string } | null;
+
+async function authPost(route: "login" | "signup", c: ReturnType<typeof credentials>) {
   const body = new URLSearchParams({
     email: c.email, password: c.password, version: "4.8", device: "web", device_info: "MovieMax website", device_id: c.deviceId,
   });
-  const res = await fetch(`${BASE}v2/auth/login`, {
+  if (route === "signup") {
+    body.set("username", "MovieMax");
+    body.set("password1", c.password);
+  }
+  const res = await fetch(`${BASE}v2/auth/${route}`, {
     method: "POST",
     headers: { "X-Api-Key": c.key, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
     body, signal: AbortSignal.timeout(15000),
   });
-  const json = (await res.json().catch(() => null)) as { access_token?: string; error?: boolean } | null;
-  const token = json?.access_token;
+  const json = (await res.json().catch(() => null)) as AuthReply;
+  return { status: res.status, json };
+}
+
+/** Signs the site's own account in; the first time, the account is created from the saved details. */
+async function login(): Promise<Session> {
+  const c = credentials();
+  let reply = await authPost("login", c);
+  if (!reply.json?.access_token) {
+    const created = await authPost("signup", c);
+    console.error("[munowatch] sign-in failed", reply.status, reply.json?.error_msg ?? "", "| signup", created.status, created.json?.error_msg ?? "");
+    reply = created.json?.access_token ? created : await authPost("login", c);
+  }
+  const token = reply.json?.access_token;
   const uid = token ? tokenSubject(token) : null;
-  if (!res.ok || !token || !uid) {
-    console.error("[munowatch] sign-in failed", res.status);
+  if (!token || !uid) {
+    console.error("[munowatch] sign-in failed", reply.status, reply.json?.error_msg ?? "");
     throw new MunowatchUnavailable("Munowatch sign-in failed.");
   }
   return { token, uid, at: Date.now() };
