@@ -24,7 +24,7 @@ export function cleanNaraboxTitle(title: string) {
 /** One poster in the mixed Luganda grid (admin upload or Narabox title). */
 export type MixedTitle = {
   key: string;
-  source: "upload" | "narabox";
+  source: "upload" | "narabox" | "munowatch";
   id: string;
   naraboxKind?: NaraboxKind;
   kind: "movie" | "series";

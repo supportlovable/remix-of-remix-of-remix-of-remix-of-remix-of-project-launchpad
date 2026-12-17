@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getNaraboxCatalog, getNaraboxShowAvailability } from "@/lib/narabox.functions";
 import { compactMovieGrid, mixNewestFirst, naraboxToMixed, type MixedTitle, type NaraboxKind } from "@/lib/narabox";
+import { getMunowatchCollection, getMunowatchSeeds } from "@/lib/munowatch.functions";
+import { fillMunowatchTimes, munowatchToMixed, sortMunowatchNewest } from "@/lib/munowatch";
 import { listAllEpisodes, listLuoTitles } from "@/lib/luo";
 import { availableVjs, matchesVj, vjInfo, vjKey } from "@/lib/vj";
 
 type KindFilter = "all" | "movie" | "series";
 
-/** Luganda uploads and Narabox movies/series in one newest-first grid. */
+/** Luganda uploads, Narabox and Munowatch movies/series in one newest-first grid. */
 export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
   const [kind, setKind] = useState<KindFilter>("all");
   const [search, setSearch] = useState("");
@@ -31,6 +33,17 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
       staleTime: 10 * 60_000,
     })),
   });
+  const fetchMunoSeeds = useServerFn(getMunowatchSeeds);
+  const fetchMunoCollection = useServerFn(getMunowatchCollection);
+  const muno = useQuery({ queryKey: ["munowatch-seeds"], queryFn: () => fetchMunoSeeds(), staleTime: 10 * 60_000, retry: 1 });
+  const munoCollections = useQueries({
+    queries: (muno.data?.collections ?? []).map((c) => ({
+      queryKey: ["munowatch-collection", c.pipe, c.id],
+      queryFn: () => fetchMunoCollection({ data: { pipe: c.pipe, id: c.id } }),
+      staleTime: 10 * 60_000,
+      retry: 1,
+    })),
+  });
   const playableEpisodes: Record<number, number> = Object.assign({}, ...availability.map((a) => a.data ?? {}));
   const uploads = useQuery({ queryKey: ["luo-titles", "luganda"], queryFn: () => listLuoTitles("luganda"), staleTime: 30_000 });
   const episodes = useQuery({ queryKey: ["luo-all-episodes"], queryFn: listAllEpisodes, staleTime: 60_000 });
@@ -45,8 +58,14 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
     title: t.title, poster: t.poster_url, vj: t.vj, genre: t.genre ? [t.genre] : [],
     year: t.year ? String(t.year) : null, at: Math.max(Date.parse(t.created_at) || 0, lastEp.get(t.id) ?? 0),
   }));
+  const otherNewest = Math.max(0, ...uploaded.map((t) => t.at), ...(catalog.data?.movies ?? []).slice(0, 1).map((m) => Date.parse(m.createdAt ?? "") || 0));
+  const munowatch = fillMunowatchTimes(
+    sortMunowatchNewest([...(muno.data?.cards ?? []), ...munoCollections.flatMap((q) => q.data ?? [])]),
+    otherNewest || Date.now(),
+  ).map(munowatchToMixed);
   const all = mixNewestFirst(
     uploaded,
+    munowatch,
     (catalog.data?.movies ?? []).map((i) => naraboxToMixed(i, "movies")),
     (catalog.data?.shows ?? []).filter((s) => playableEpisodes[s.id] !== 0).map((i) => naraboxToMixed(i, "tv-shows")),
   );
@@ -232,6 +251,8 @@ function Poster({ item, first }: { item: MixedTitle; first: boolean }) {
     </>
   );
   const tour = first ? { "data-tour": "first-poster" } : {};
+  if (item.source === "munowatch")
+    return <Link to="/luganda/munowatch/$id" params={{ id: item.id }} aria-label={item.title} className="group block min-w-0" {...tour}>{body}</Link>;
   return item.source === "upload" ? (
     <Link to="/luganda/$id" params={{ id: item.id }} aria-label={item.title} className="group block min-w-0" {...tour}>{body}</Link>
   ) : (
@@ -240,6 +261,7 @@ function Poster({ item, first }: { item: MixedTitle; first: boolean }) {
 }
 
 function titleLink(item: MixedTitle) {
+  if (item.source === "munowatch") return { to: "/luganda/munowatch/$id", params: { id: item.id } } as const;
   return item.source === "upload"
     ? ({ to: "/luganda/$id", params: { id: item.id } } as const)
     : ({ to: "/luganda/narabox/$kind/$id", params: { kind: item.naraboxKind ?? "movies", id: item.id } } as const);

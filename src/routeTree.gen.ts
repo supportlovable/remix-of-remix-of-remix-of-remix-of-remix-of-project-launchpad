@@ -64,6 +64,7 @@ import { Route as ApiPublicSongRouteImport } from './routes/api/public/song'
 import { Route as ApiPublicStreamRouteImport } from './routes/api/public/stream'
 import { Route as ApiPublicSubtitleRouteImport } from './routes/api/public/subtitle'
 import { Route as ApiPublicTesoRouteImport } from './routes/api/public/teso'
+import { Route as LugandaMunowatchIdRouteImport } from './routes/luganda.munowatch.$id'
 import { Route as PProviderIndexRouteImport } from './routes/p.$provider.index'
 import { Route as PProviderIdRouteImport } from './routes/p.$provider.$id'
 import { Route as TesoTIdRouteImport } from './routes/teso.t.$id'
@@ -350,6 +351,11 @@ const ApiPublicTesoRoute = ApiPublicTesoRouteImport.update({
   path: '/api/public/teso',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LugandaMunowatchIdRoute = LugandaMunowatchIdRouteImport.update({
+  id: '/luganda/munowatch/$id',
+  path: '/luganda/munowatch/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PProviderIndexRoute = PProviderIndexRouteImport.update({
   id: '/p/$provider/',
   path: '/p/$provider/',
@@ -437,6 +443,7 @@ export interface FileRoutesByFullPath {
   '/api/public/stream': typeof ApiPublicStreamRoute
   '/api/public/subtitle': typeof ApiPublicSubtitleRoute
   '/api/public/teso': typeof ApiPublicTesoRoute
+  '/luganda/munowatch/$id': typeof LugandaMunowatchIdRoute
   '/p/$provider/$id': typeof PProviderIdRoute
   '/teso/t/$id': typeof TesoTIdRoute
   '/p/$provider/': typeof PProviderIndexRoute
@@ -499,6 +506,7 @@ export interface FileRoutesByTo {
   '/api/public/stream': typeof ApiPublicStreamRoute
   '/api/public/subtitle': typeof ApiPublicSubtitleRoute
   '/api/public/teso': typeof ApiPublicTesoRoute
+  '/luganda/munowatch/$id': typeof LugandaMunowatchIdRoute
   '/p/$provider/$id': typeof PProviderIdRoute
   '/teso/t/$id': typeof TesoTIdRoute
   '/p/$provider': typeof PProviderIndexRoute
@@ -563,6 +571,7 @@ export interface FileRoutesById {
   '/api/public/stream': typeof ApiPublicStreamRoute
   '/api/public/subtitle': typeof ApiPublicSubtitleRoute
   '/api/public/teso': typeof ApiPublicTesoRoute
+  '/luganda/munowatch/$id': typeof LugandaMunowatchIdRoute
   '/p/$provider/$id': typeof PProviderIdRoute
   '/teso/t/$id': typeof TesoTIdRoute
   '/p/$provider/': typeof PProviderIndexRoute
@@ -628,6 +637,7 @@ export interface FileRouteTypes {
     | '/api/public/stream'
     | '/api/public/subtitle'
     | '/api/public/teso'
+    | '/luganda/munowatch/$id'
     | '/p/$provider/$id'
     | '/teso/t/$id'
     | '/p/$provider/'
@@ -690,6 +700,7 @@ export interface FileRouteTypes {
     | '/api/public/stream'
     | '/api/public/subtitle'
     | '/api/public/teso'
+    | '/luganda/munowatch/$id'
     | '/p/$provider/$id'
     | '/teso/t/$id'
     | '/p/$provider'
@@ -753,6 +764,7 @@ export interface FileRouteTypes {
     | '/api/public/stream'
     | '/api/public/subtitle'
     | '/api/public/teso'
+    | '/luganda/munowatch/$id'
     | '/p/$provider/$id'
     | '/teso/t/$id'
     | '/p/$provider/'
@@ -815,6 +827,7 @@ export interface RootRouteChildren {
   ApiPublicStreamRoute: typeof ApiPublicStreamRoute
   ApiPublicSubtitleRoute: typeof ApiPublicSubtitleRoute
   ApiPublicTesoRoute: typeof ApiPublicTesoRoute
+  LugandaMunowatchIdRoute: typeof LugandaMunowatchIdRoute
   PProviderIdRoute: typeof PProviderIdRoute
   TesoTIdRoute: typeof TesoTIdRoute
   PProviderIndexRoute: typeof PProviderIndexRoute
@@ -1210,6 +1223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTesoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/luganda/munowatch/$id': {
+      id: '/luganda/munowatch/$id'
+      path: '/luganda/munowatch/$id'
+      fullPath: '/luganda/munowatch/$id'
+      preLoaderRoute: typeof LugandaMunowatchIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/$provider/': {
       id: '/p/$provider/'
       path: '/p/$provider'
@@ -1322,6 +1342,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicStreamRoute: ApiPublicStreamRoute,
   ApiPublicSubtitleRoute: ApiPublicSubtitleRoute,
   ApiPublicTesoRoute: ApiPublicTesoRoute,
+  LugandaMunowatchIdRoute: LugandaMunowatchIdRoute,
   PProviderIdRoute: PProviderIdRoute,
   TesoTIdRoute: TesoTIdRoute,
   PProviderIndexRoute: PProviderIndexRoute,
