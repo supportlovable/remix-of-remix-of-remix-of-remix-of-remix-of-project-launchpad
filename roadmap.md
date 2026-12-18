@@ -3,7 +3,7 @@
 ## Current payment switch
 - [x] Switch new Uganda mobile money payments to Relworx in the site.
 - [ ] Relworx payments: the live Railway service still accepts only the old Firebase sign-in (answers "Sign in again" to movie-max-2027 accounts). Waits on the owner redeploying `railway-relworx/function.ts` on Railway.
-- [ ] Movie relay: the Netlify relay answers "usage exceeded". Catalog now loads without it; play/download on the published site waits on a new relay address from the owner (different Netlify account or Deno Deploy).
+- [x] Movie relay: built-in address is now `https://lovely-jalebi-3b6664.netlify.app` (real movie range streamed through it); catalog calls no longer spend relay allowance.
 - [ ] Google branding: `/privacy` and `/terms` exist; home-page ownership waits on the owner verifying movie-max.site in Google Search Console.
 - [ ] Confirm real mobile money and card payment completion (requires buyer approval; no real charge during checks).
 

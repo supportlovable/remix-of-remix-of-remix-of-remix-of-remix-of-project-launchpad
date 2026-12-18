@@ -43,26 +43,27 @@ describe("candidate movie relay checks", () => {
     expect(getMovieRelay).not.toHaveBeenCalled();
   });
 
-  it("loads the catalog directly when the saved relay is down, then skips it for a while", async () => {
+  it("asks MovieBox directly for catalog data and uses the relay only when that is refused", async () => {
     vi.stubGlobal("window", undefined);
     vi.stubGlobal("document", undefined);
     vi.resetModules();
     const { webRequest } = await import("@/lib/moviebox");
-    getMovieRelay.mockResolvedValue("https://dead-relay.example.com");
+    getMovieRelay.mockResolvedValue("https://relay.example.com");
     const requests: string[] = [];
+    let refuseDirect = false;
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       requests.push(url);
-      if (url.startsWith("https://dead-relay.example.com/"))
-        return new Response(JSON.stringify({ error: "usage_exceeded" }), { status: 503 });
+      if (refuseDirect && url.startsWith("https://h5-api.aoneroom.com/")) return new Response("no", { status: 429 });
       return new Response(JSON.stringify({ code: 0, data: { ok: true } }), { status: 200 });
     }));
 
     expect(await webRequest("GET", "/subject/trending?page=0&perPage=18")).toEqual({ ok: true });
-    expect(requests.some((url) => url.startsWith("https://h5-api.aoneroom.com/"))).toBe(true);
-
-    requests.length = 0;
-    await webRequest("GET", "/subject/trending?page=1&perPage=18");
     expect(requests.every((url) => url.startsWith("https://h5-api.aoneroom.com/"))).toBe(true);
+
+    refuseDirect = true;
+    requests.length = 0;
+    expect(await webRequest("GET", "/subject/trending?page=1&perPage=18")).toEqual({ ok: true });
+    expect(requests.some((url) => url.startsWith("https://relay.example.com/"))).toBe(true);
   });
 });
