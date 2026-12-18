@@ -19,6 +19,7 @@ const ALLOWED_HOSTS = [
   ".googlevideo.com",
   ".oneaxcess.com",
   ".amazonaws.com",
+  ".movie-max.site",
   ".luofilm.site",
 ];
 

@@ -30,15 +30,21 @@ export function TesoHome({ vj = "" }: { vj?: string }) {
 
   useEffect(() => {
     setErr("");
-    Promise.all([
-      teso<TesoTitle[]>({ action: "featured" }),
-      teso<TesoTitle[]>({ action: "latest" }),
-      teso<TesoTitle[]>({ action: "trending" }),
-      teso<TesoTitle[]>({ action: "list", type: "series", limit: 18 }),
-      teso<TesoVj[]>({ action: "vjs" }),
-    ])
-      .then(([f, l, t, s, v]) => setHome({ featured: f.data.slice(0, 5), latest: l.data, trending: t.data, series: s.data, vjs: v.data.filter((x) => x.movie_count > 0) }))
-      .catch((e: Error) => setErr(e.message));
+    let off = false;
+    const list = <T,>(params: Parameters<typeof teso>[0]) => teso<T[]>(params).then((r) => r.data).catch(() => null);
+    void Promise.all([
+      list<TesoTitle>({ action: "featured" }),
+      list<TesoTitle>({ action: "latest" }),
+      list<TesoTitle>({ action: "trending" }),
+      list<TesoTitle>({ action: "list", type: "series", limit: 18 }),
+      list<TesoVj>({ action: "vjs" }),
+    ]).then(([f, l, t, s, v]) => {
+      if (off) return;
+      // One missing row must not hide the whole page; only a total failure shows the retry card.
+      if (!f && !l && !t && !s && !v) return setErr("We couldn't reach Teso Movies");
+      setHome({ featured: (f?.length ? f : (l ?? t ?? [])).slice(0, 5), latest: l ?? [], trending: t ?? [], series: s ?? [], vjs: (v ?? []).filter((x) => x.movie_count > 0) });
+    });
+    return () => { off = true; };
   }, [tries]);
 
   // Reset the endless list when the VJ changes.

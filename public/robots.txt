@@ -76,15 +76,15 @@ Allow: /
 User-agent: Amazonbot
 Allow: /
 
-Sitemap: https://luofilm.site/sitemap.xml
-Sitemap: https://luofilm.site/sitemap-pages.xml
-Sitemap: https://luofilm.site/sitemap-movies.xml
-Sitemap: https://luofilm.site/sitemap-series.xml
-Sitemap: https://luofilm.site/sitemap-animations.xml
-Sitemap: https://luofilm.site/sitemap-luo-movies.xml
-Sitemap: https://luofilm.site/sitemap-luganda-movies.xml
-Sitemap: https://luofilm.site/sitemap-vj.xml
-Sitemap: https://luofilm.site/sitemap-images.xml
-Sitemap: https://luofilm.site/sitemap-videos.xml
-Sitemap: https://luofilm.site/sitemap-music.xml
-Sitemap: https://luofilm.site/sitemap-channels.xml
+Sitemap: https://movie-max.site/sitemap.xml
+Sitemap: https://movie-max.site/sitemap-pages.xml
+Sitemap: https://movie-max.site/sitemap-movies.xml
+Sitemap: https://movie-max.site/sitemap-series.xml
+Sitemap: https://movie-max.site/sitemap-animations.xml
+Sitemap: https://movie-max.site/sitemap-luo-movies.xml
+Sitemap: https://movie-max.site/sitemap-luganda-movies.xml
+Sitemap: https://movie-max.site/sitemap-vj.xml
+Sitemap: https://movie-max.site/sitemap-images.xml
+Sitemap: https://movie-max.site/sitemap-videos.xml
+Sitemap: https://movie-max.site/sitemap-music.xml
+Sitemap: https://movie-max.site/sitemap-channels.xml

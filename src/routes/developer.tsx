@@ -73,7 +73,7 @@ function DeveloperPage() {
   const [teamLoading, setTeamLoading] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"developer" | "billing" | "viewer">("developer");
-  const [origin, setOrigin] = useState("https://luofilm.site");
+  const [origin, setOrigin] = useState("https://movie-max.site");
 
   useEffect(() => setOrigin(window.location.origin), []);
   const load = useCallback(async () => {

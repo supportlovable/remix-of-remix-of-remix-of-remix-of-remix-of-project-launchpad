@@ -72,9 +72,9 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:url", content: "/" },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://luofilm.site/brand/share.jpg" },
+      { property: "og:image", content: "https://movie-max.site/brand/share.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://luofilm.site/brand/share.jpg" },
+      { name: "twitter:image", content: "https://movie-max.site/brand/share.jpg" },
     ],
   }),
   // No blocking loader: the shell + skeletons render instantly and the catalog

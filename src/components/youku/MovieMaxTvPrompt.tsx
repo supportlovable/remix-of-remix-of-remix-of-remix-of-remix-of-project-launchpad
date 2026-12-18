@@ -7,7 +7,7 @@ import tvApk from "@/assets/MovieMax-TV.apk.asset.json";
 import { WHATSAPP_PROMPT_CLOSED_EVENT } from "@/components/youku/WhatsAppPrompt";
 import { TOUR_STATE_EVENT } from "@/components/luo/DownloadTour";
 
-export const MOVIEMAX_TV_URL = "https://livetv.luofilm.site/";
+export const MOVIEMAX_TV_URL = "https://livetv.movie-max.site/";
 export const MOVIEMAX_TV_APK = tvApk.url;
 const FIRST_SHOW_MS = 2500;
 const SHOW_DELAY_MS = 1000;

@@ -28,7 +28,7 @@ function safeOrigin(value: string | undefined) {
 export const startWhopCheckout = createServerFn({ method: "POST" })
   .inputValidator((data) => startSchema.parse(data))
   .handler(async ({ data }) => {
-    const origin = safeOrigin(data.origin) ?? process.env["SITE_URL"] ?? "https://luofilm.site";
+    const origin = safeOrigin(data.origin) ?? process.env["SITE_URL"] ?? "https://movie-max.site";
     try {
       const { origin: _origin, ...input } = data;
       const session = await createWhopCheckout({

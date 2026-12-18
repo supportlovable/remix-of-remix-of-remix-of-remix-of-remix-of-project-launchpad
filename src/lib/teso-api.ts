@@ -31,21 +31,26 @@ export async function teso<T>(params: Record<string, string | number | undefined
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
   // Same-site route first (works where the browser can't reach Teso), then direct.
-  let res: Response;
-  try {
-    res = await fetch(`/api/public/teso?${qs}`);
-    if (res.status >= 500) throw new Error("proxy");
-  } catch {
-    res = await fetch(`${API}?${qs}`);
+  // Teso refuses some requests at random, so each round tries both before giving up.
+  let message = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (const url of [`/api/public/teso?${qs}`, `${API}?${qs}`]) {
+      const body = await readTeso<T>(url);
+      if (body?.success) return body;
+      if (body?.message) message = body.message;
+    }
+    await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
   }
-  let body: Reply<T> | null = null;
+  throw new Error(message || "We couldn't reach Teso Movies");
+}
+
+async function readTeso<T>(url: string): Promise<Reply<T> | null> {
   try {
-    body = (await res.json()) as Reply<T>;
+    const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+    return (await res.json()) as Reply<T>;
   } catch {
-    /* ignore */
+    return null;
   }
-  if (!res.ok || !body || !body.success) throw new Error(body?.message || "We couldn't reach Teso Movies");
-  return body;
 }
 
 export const tesoYear = (m: TesoTitle) => (m.release_date || "").slice(0, 4);

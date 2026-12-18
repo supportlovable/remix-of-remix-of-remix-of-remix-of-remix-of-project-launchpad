@@ -25,7 +25,7 @@ export const naraboxTitles = () =>
 const nbPath = (t: NbRow) => `/luganda/narabox/${t.kind}/${t.id}`;
 const nbImages = (t: NbRow) => (t.thumbnail ? [{ loc: t.thumbnail, title: `${cleanNaraboxTitle(t.title)} — Luganda ${t.kind === "movies" ? "movie" : "series"}` }] : []);
 
-export const BASE_URL = "https://luofilm.site";
+export const BASE_URL = "https://movie-max.site";
 const HOUR = 3_600_000;
 
 export const esc = (s: string) =>

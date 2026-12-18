@@ -49,6 +49,8 @@ function WebMobileNav() {
     <img src={src} alt="" className={`${cls} shrink-0 object-contain brightness-0 invert ${active ? "opacity-100" : "opacity-65"}`} />
   );
 
+  const eng = pathname.startsWith("/browse") || pathname.startsWith("/category");
+
   const openProfile = () => {
     if (!user) return setAuthOpen(true);
     document.querySelector<HTMLButtonElement>('button[aria-label="Account"]')?.click();
@@ -61,8 +63,8 @@ function WebMobileNav() {
         <Link to="/" className={item(pathname === "/")}>
           <Body icon={imgIcon(homeIconSrc, pathname === "/")} label="Home" active={pathname === "/"} />
         </Link>
-        <Link to="/category/$slug" params={{ slug: "movies" }} className={item(pathname.startsWith("/category"))}>
-          <Body icon={imgIcon(moviesIconSrc, pathname.startsWith("/category"))} label="Eng" active={pathname.startsWith("/category")} />
+        <Link to="/browse" search={{ type: "movie", genre: "", country: "", year: "", sort: "ForYou", page: 1 }} className={item(eng)}>
+          <Body icon={imgIcon(moviesIconSrc, eng)} label="Eng" active={eng} />
         </Link>
         <Link to="/luo" data-tour="luo-tab" onTouchStart={warm("luo")} className={item(pathname.startsWith("/luo"))}>
           <Body icon={imgIcon(tvIconSrc, pathname.startsWith("/luo"))} label="Luo" active={pathname.startsWith("/luo")} />

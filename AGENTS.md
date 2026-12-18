@@ -49,7 +49,7 @@ use the editor.
 - Catalog and subtitle downloads open the same-origin attachment URL directly so the browser's own download manager handles them; no in-app download panel. Why: user wants downloads to behave like the MovieBox website.
 - Admin uploads: the site route verifies admin/staff, then proxies signing to the external r2upload Worker using a token constant kept in server-only code (user chose code over env); browsers PUT bytes directly to presigned R2 URLs (parallel parts). Why: fastest upload and no R2 binding on the site Worker.
 - Display the uploaded MOVIEMAX logo as a file bundled in the project and derive the browser icon from that same upload; keep brand gradients in global CSS and fall back to a bundled/loaded sans font when the requested licensed font is unavailable. Why: visual identity stays consistent without committing a binary or assuming a font license.
-- Keep the desktop sidebar icon-only: category links backed by existing category routes (TV is a series category) plus page links (Music, Live TV channels), with icons bundled in the project or from lucide. Why: external asset links break off-Lovable.
+- Keep the desktop sidebar icon-only: category links backed by existing category routes plus page links (Music, Live TV channels), with icons bundled in the project or from lucide; its TV item is a same-tab link to the live TV site. Why: external asset links break off-Lovable.
 
 - The upload signing route verifies only the Firebase ID token signature (no Firestore role reads) and lets any signed-in user write to `media/admin`, `media/channels`, `media/artists`, enforcing size caps on capped folders server-side. Why: user chose zero database reads so the daily Firestore quota can never block uploads.
 

@@ -211,7 +211,7 @@ export function AppDownloadBanner() {
           <div className="flex items-center justify-between gap-2">
             <span className="truncate md:hidden">Android &amp; Desktop · Up to 4K HD</span>
             <span className="hidden truncate md:inline">Official MOVIE MAX App · Android &amp; Desktop (Up to 4K HD)</span>
-            <span className="shrink-0 font-bold text-app-banner-cyan">luofilm.site/app</span>
+            <span className="shrink-0 font-bold text-app-banner-cyan">movie-max.site/app</span>
           </div>
           <div className="absolute inset-x-0 bottom-0 h-[3px] bg-app-banner-foreground/10">
             <div className="app-banner-timer app-banner-cta h-full" />

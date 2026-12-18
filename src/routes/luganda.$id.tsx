@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LuoWatch } from "@/components/luo/LuoWatch";
 import { restGetTitle } from "@/lib/luo-rest";
 
-const SITE_URL = "https://luofilm.site";
+const SITE_URL = "https://movie-max.site";
 type ShareSearch = { shareTitle?: string; shareDescription?: string; shareImage?: string };
 
 function shareSearch(search: Record<string, unknown>): ShareSearch {

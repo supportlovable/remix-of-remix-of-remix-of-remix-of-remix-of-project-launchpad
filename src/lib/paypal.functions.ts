@@ -20,7 +20,7 @@ export const startPayPalCheckout = createServerFn({ method: "POST" })
     const origin =
       o.protocol === "https:" || o.hostname === "localhost"
         ? o.origin
-        : (process.env["SITE_URL"] ?? "https://luofilm.site");
+        : (process.env["SITE_URL"] ?? "https://movie-max.site");
     try {
       const r = await createPayPalOrder({
         ...data,

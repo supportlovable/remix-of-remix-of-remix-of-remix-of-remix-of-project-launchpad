@@ -240,7 +240,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border/60 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} MOVIE MAX · luofilm.site</p>
+          <p>© {year} MOVIE MAX · movie-max.site</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <a
               href="https://x.com/moviemaxsite"

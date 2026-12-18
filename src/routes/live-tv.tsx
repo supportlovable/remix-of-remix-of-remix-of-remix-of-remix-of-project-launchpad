@@ -30,7 +30,7 @@ function LiveTvPage() {
     // In the phone app MovieMax TV fills the whole screen; the phone's back button leaves it.
     return (
       <div className="fixed inset-0 z-[300] bg-background">
-        <iframe title="MovieMax TV" src="https://livetv.luofilm.site/" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen className="block size-full border-0 bg-background" />
+        <iframe title="MovieMax TV" src="https://livetv.movie-max.site/" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen className="block size-full border-0 bg-background" />
       </div>
     );
   }
@@ -52,7 +52,7 @@ function LiveTvPage() {
           key={revision}
           ref={frame}
           title="MovieMax TV"
-          src="https://livetv.luofilm.site/"
+          src="https://livetv.movie-max.site/"
           allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
           allowFullScreen
           onLoad={() => setLoading(false)}

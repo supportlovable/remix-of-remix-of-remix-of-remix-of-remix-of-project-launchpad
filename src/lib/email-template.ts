@@ -20,7 +20,7 @@ export type NotifyContent = {
   vj?: string | null;
 };
 
-export const SITE_URL = "https://luofilm.site";
+export const SITE_URL = "https://movie-max.site";
 export const SITE_LOGO_URL = `${SITE_URL}/favicon.png`;
 
 const BRAND = "#e0389f";

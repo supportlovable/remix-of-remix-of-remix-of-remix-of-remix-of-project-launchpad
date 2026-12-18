@@ -46,7 +46,7 @@ export const Route = createFileRoute("/api/public/desktop/$")({
             .sort((a, b) => (Date.parse(b.updatedAt ?? "") || 0) - (Date.parse(a.updatedAt ?? "") || 0)).slice(0, 80)
             .map((t) => ({ id: `up-${t.id}`, title: t.title, poster: t.poster, year: t.year, genre: t.genre ?? "", vj: t.vj, type: t.kind, direct: t.kind === "series" ? null : t.videoUrl, description: t.description }));
           const cache = edgeCache();
-          const cacheKey = new Request(`https://luofilm.site/__desktop_cache/uploads/${lang}`);
+          const cacheKey = new Request(`https://movie-max.site/__desktop_cache/uploads/${lang}`);
           if (items.length) {
             const res = json({ items, database: migrated ? "supabase" : "firebase" }, 300);
             if (cache) await cache.put(cacheKey, Response.json({ items }, { headers: { ...cors, "cache-control": "public, max-age=86400" } })).catch(() => {});

@@ -23,7 +23,7 @@ const titleQuery = (id: string) =>
     staleTime: 5 * 60 * 1000,
   });
 
-const SITE_URL = "https://luofilm.site";
+const SITE_URL = "https://movie-max.site";
 type ShareSearch = { shareTitle?: string; shareDescription?: string; shareImage?: string };
 
 function shareSearch(search: Record<string, unknown>): ShareSearch {

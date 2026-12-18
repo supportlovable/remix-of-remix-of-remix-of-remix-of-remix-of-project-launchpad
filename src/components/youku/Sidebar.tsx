@@ -5,6 +5,7 @@ import seriesIconSrc from "@/assets/series.svg";
 import animationIconSrc from "@/assets/animation.svg";
 import tvIconSrc from "@/assets/tv.svg";
 import musicIconSrc from "@/assets/music.svg";
+import { MOVIEMAX_TV_URL } from "./MovieMaxTvPrompt";
 import { CircleHelp, SlidersHorizontal, MonitorPlay } from "lucide-react";
 
 const items = [
@@ -45,6 +46,13 @@ export function Sidebar() {
               <img src={icon} alt="" className={`size-7 shrink-0 object-contain brightness-0 invert ${active ? "opacity-100" : "opacity-75"}`} />
             </>
           );
+          // TV opens the live TV site in this same tab.
+          if (slug === "tv")
+            return (
+              <a key={slug} href={MOVIEMAX_TV_URL} className={itemClass(false)} title="Live TV" aria-label="Live TV">
+                {inner}
+              </a>
+            );
           return slug === "home" ? (
               <Link key={slug} to="/" className={itemClass(active)} title={label} aria-label={label} aria-current={active ? "page" : undefined}>
               {inner}

@@ -14,7 +14,7 @@ const {
   mapUploadDocs,
 } = require("./account-rules.cjs");
 
-const DEFAULT_SITE = "https://luofilm.site";
+const DEFAULT_SITE = "https://movie-max.site";
 const ACTIVE_SITE_DOC = "https://firestore.googleapis.com/v1/projects/luo-film-2026/databases/(default)/documents/app_settings/active_site?key=AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0";
 const file = (n) => path.join(app.getPath("userData"), n);
 const readJson = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), "utf8")); } catch { return d; } };
@@ -89,7 +89,7 @@ ipcMain.handle("api", async (_e, p) => {
   const s = await activeSite();
   const key = "c-" + p.replace(/[^\w]/g, "_").slice(0, 120) + ".json";
   // Try the active site, then the built-in domain, using Chromium's network stack (system proxy/certs).
-  for (const base of [...new Set([s, DEFAULT_SITE, "https://www.luofilm.site"])]) {
+  for (const base of [...new Set([s, DEFAULT_SITE, "https://www.movie-max.site", "https://luofilm.site"])]) {
     try {
       const res = await net.fetch(`${base}/api/public/desktop/${p}`, { signal: timeout(25000) });
       if (!res.ok || !(res.headers.get("content-type") || "").includes("json")) continue;
@@ -266,7 +266,7 @@ ipcMain.handle("dl-act", (_e, { id, a }) => {
   pushDl();
 });
 // A wrong PC clock makes valid certificates look expired; accept only that error, only for our own services, and tell the user once.
-const OUR_HOSTS = /(^|\.)(luofilm\.site|googleapis\.com|aoneroom\.com|r2\.dev|workers\.dev|deno\.dev|netlify\.app)$/;
+const OUR_HOSTS = /(^|\.)(movie-max\.site|luofilm\.site|googleapis\.com|aoneroom\.com|r2\.dev|workers\.dev|deno\.dev|netlify\.app)$/;
 let clockWarned = false;
 app.whenReady().then(() => require("electron").session.defaultSession.setCertificateVerifyProc((req, cb) => {
   if (req.verificationResult === "net::ERR_CERT_DATE_INVALID" && OUR_HOSTS.test(req.hostname)) {

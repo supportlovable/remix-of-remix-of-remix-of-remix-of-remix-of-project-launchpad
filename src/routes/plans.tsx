@@ -38,7 +38,7 @@ export const Route = createFileRoute("/plans")({
             price: p.price,
             priceCurrency: "UGX",
             availability: "https://schema.org/InStock",
-            url: "https://luofilm.site/plans",
+            url: "https://movie-max.site/plans",
           })),
         }),
       },

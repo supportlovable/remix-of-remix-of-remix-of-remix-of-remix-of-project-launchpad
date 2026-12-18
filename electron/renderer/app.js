@@ -38,7 +38,7 @@ function go(r, push = true) {
 
 async function render() {
   const v = $("#view"), r = route;
-  if (r.v === "tv") { v.innerHTML = `<iframe class="tv" src="https://livetv.luofilm.site/" allow="autoplay; fullscreen"></iframe>`; return; }
+  if (r.v === "tv") { v.innerHTML = `<iframe class="tv" src="https://livetv.movie-max.site/" allow="autoplay; fullscreen"></iframe>`; return; }
   if (r.v === "home") return home(v);
   if (r.v === "title") return title(v, r.id);
   if (r.v === "play") return play(v, r);

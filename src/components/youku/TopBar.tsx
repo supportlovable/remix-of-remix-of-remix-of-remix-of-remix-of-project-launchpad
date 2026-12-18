@@ -115,11 +115,12 @@ function WebTopBar() {
       </div>
 
       {/* Desktop: float nav centred, search on the right. */}
-      <div className="pointer-events-auto hidden items-center gap-3 lg:flex lg:h-auto lg:flex-1">
-        <div className="flex flex-1 justify-center">
+      <div className="pointer-events-auto hidden items-center gap-3 lg:flex lg:h-auto lg:min-w-0 lg:flex-1">
+        <div className="flex shrink-0 grow justify-center">
           <FloatNav />
         </div>
-        <div className="min-w-0 shrink-0 lg:w-[320px]">{searchForm()}</div>
+        {/* Search gives up width first so the buttons never run off the screen. */}
+        <div className="min-w-32 max-w-[320px] flex-[1_1_320px]">{searchForm()}</div>
       </div>
 
       {searchOpen && (

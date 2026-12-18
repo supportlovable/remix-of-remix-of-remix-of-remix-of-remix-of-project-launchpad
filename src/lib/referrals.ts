@@ -1,6 +1,6 @@
 /**
  * Referral program.
- * - Share link: https://luofilm.site/?ref=<referrerUid>
+ * - Share link: https://movie-max.site/?ref=<referrerUid>
  * - A referral counts once per NEW account (doc id = referred uid, so it can
  *   never be counted twice), never for the referrer, and never when the new
  *   account was created on one of the referrer's own devices.
@@ -13,7 +13,7 @@
 import { fdb, nowIso } from "./fdb";
 import { deviceId } from "./devices";
 
-export const SITE_URL = "https://luofilm.site";
+export const SITE_URL = "https://movie-max.site";
 const PENDING_KEY = "luo_pending_ref";
 const OWNED_KEY = "luo_owned_accounts";
 const DAY = 86_400_000;

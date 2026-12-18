@@ -46,7 +46,7 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
   const isStaff = !!staffQ.data;
 
   const pill = (active: boolean) =>
-    `grid h-8 place-items-center rounded-full px-3.5 text-[12px] font-black uppercase tracking-wide transition ${
+    `grid h-8 place-items-center rounded-full px-2.5 text-[12px] font-black uppercase tracking-wide transition xl:px-3.5 ${
       active
         ? "bg-brand text-brand-foreground shadow-[0_4px_18px_-4px_var(--brand)]"
         : "text-foreground/80 hover:bg-foreground/10 hover:text-foreground"
@@ -59,7 +59,7 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
         {/* Brand stays inside the floating navigation on every screen. */}
          <Link to="/" aria-label="MOVIE MAX home" className="flex size-10 max-[380px]:size-9 max-[340px]:size-8 min-w-0 shrink-0 items-center justify-center gap-1 sm:h-8 sm:w-auto sm:gap-1.5 sm:px-1">
            <img src={logoAsset.url} alt="" className="size-8 shrink-0 object-contain" />
-           <span className="brand-logo-text hidden whitespace-nowrap text-[12px] font-extrabold leading-none sm:inline sm:text-[15px]">
+           <span className="brand-logo-text hidden whitespace-nowrap text-[12px] font-extrabold leading-none sm:inline sm:text-[15px] lg:hidden xl:inline">
              MOVIE MAX
            </span>
         </Link>
@@ -109,20 +109,20 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
           className="subscribe-original grid h-10 max-[380px]:h-9 max-[340px]:h-8 shrink-0 place-items-center rounded-full px-2 max-[380px]:px-1.5 max-[380px]:text-[10px] max-[340px]:px-1 max-[340px]:text-[9px] text-[11px] font-bold uppercase tracking-normal text-vip-foreground transition hover:brightness-105 sm:h-8 sm:px-3.5 sm:text-[12px]"
         >
           <span className="flex items-center gap-1">
-            <Crown className="size-3.5" />
+            <Crown className="size-3.5 max-[350px]:hidden" />
             <span>Subscribe</span>
           </span>
         </Button>
 
         <a
-          href="https://livetv.luofilm.site/"
+          href="https://livetv.movie-max.site/"
           target="_blank"
           rel="noopener"
           aria-label="Live TV"
-          className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-livetv px-2 text-[12px] font-bold uppercase text-livetv-foreground transition hover:brightness-110 sm:h-8 sm:w-auto sm:px-3.5"
+          className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-livetv px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] text-[12px] font-bold uppercase text-livetv-foreground transition hover:brightness-110 sm:h-8 sm:w-auto sm:px-3.5"
         >
           <span className="flex items-center gap-1">
-            <Tv className="size-4 sm:size-3.5" />
+            <Tv className="size-4 max-[350px]:hidden sm:size-3.5" />
             <span>Live TV</span>
           </span>
         </a>
@@ -130,13 +130,13 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
         <Link
           to="/developer"
           aria-label="Developer dashboard"
-          className={`hidden lg:grid size-10 shrink-0 place-items-center rounded-full bg-devnav p-0 text-[12px] font-bold uppercase text-devnav-foreground transition hover:brightness-110 sm:h-8 sm:w-auto sm:px-3.5 ${
+          className={`hidden lg:grid size-10 shrink-0 place-items-center rounded-full bg-devnav p-0 text-[12px] font-bold uppercase text-devnav-foreground transition hover:brightness-110 sm:h-8 sm:w-auto sm:px-3.5 lg:px-2.5 xl:px-3.5 ${
             pathname.startsWith("/developer") || pathname.startsWith("/doc") ? "ring-2 ring-foreground/70" : ""
           }`}
         >
           <span className="flex items-center gap-1">
             <Code2 className="size-4 sm:size-3.5" />
-            <span className="hidden sm:inline">Dashboard</span>
+            <span className="hidden xl:inline">Dashboard</span>
           </span>
         </Link>
 
@@ -146,9 +146,9 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
               type="button"
               onClick={() => setMenu((v) => !v)}
               aria-label="Account"
-              className="grid h-9 w-auto px-2 place-items-center rounded-full bg-foreground/15 text-foreground transition hover:bg-foreground/25 sm:size-8"
+              className="flex h-9 w-auto shrink-0 items-center px-2 max-[350px]:h-8 max-[350px]:px-1.5 rounded-full bg-foreground/15 text-foreground transition hover:bg-foreground/25 sm:h-8 sm:px-3"
             >
-              <UserIcon className="size-4" /><span className="ml-1 text-[11px]">Account</span>
+              <UserIcon className="size-4 max-[350px]:hidden" /><span className="ml-1 text-[11px] max-[350px]:ml-0 max-[350px]:text-[10px]">Account</span>
             </Button>
             {menu && (
               <div
@@ -190,10 +190,10 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
             type="button"
             onClick={() => setAuthOpen(true)}
             aria-label="Login"
-            className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-foreground px-2 text-[12px] font-black uppercase tracking-wide text-background transition hover:opacity-90 sm:h-8 sm:w-auto sm:px-3.5"
+            className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-foreground px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] text-[12px] font-black uppercase tracking-wide text-background transition hover:opacity-90 sm:h-8 sm:w-auto sm:px-3.5"
           >
             <span className="flex items-center gap-1">
-              <LogIn className="size-3.5" />
+              <LogIn className="size-3.5 max-[350px]:hidden" />
               <span>Login</span>
             </span>
           </Button>
