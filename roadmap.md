@@ -1,5 +1,10 @@
 # Tasks
 
+## Current payment switch
+- [ ] Switch new Uganda mobile money payments to Relworx and remove pawaPay checkout dependency; verify routing tests and the payment window.
+- [ ] Repair card checkout and saved-session confirmation; verify the live checkout without charging.
+- [ ] Confirm real mobile money and card payment completion (requires buyer approval; no real charge during checks).
+
 - [x] Optimize the Netlify movie relay for immediate streaming, preserve exact MovieBox headers/Range behavior, and package a fresh deployable ZIP.
 - [x] Add accurate SRT and VTT conversion, both subtitle download choices in the site and developer API, and verify real downloads.
 

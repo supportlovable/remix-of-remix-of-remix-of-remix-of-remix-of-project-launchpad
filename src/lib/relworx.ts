@@ -1,7 +1,7 @@
 import { cachedSetting } from "./app-settings";
 import { getFbAuth } from "./firebase";
-import { mobileMoneyProvider, validateUgandaAmount } from "./payment-routing";
-import { pawaPayDeposit, pawaPayDepositStatus, pawaPayPayoutStatus } from "./pawapay.functions";
+import { mobileMoneyProvider, mobileMoneyStatusProvider, validateUgandaAmount } from "./payment-routing";
+import { pawaPayDepositStatus, pawaPayPayoutStatus } from "./pawapay.functions";
 import { adminProviderPayout } from "./admin-money.functions";
 import {
   COUNTRIES,
@@ -87,31 +87,28 @@ async function railway(method: "GET" | "POST", path: string, body?: unknown): Pr
   return json;
 }
 
-/** Customer deposits use pawaPay; legacy payments and admin Relworx services remain supported. */
+/** New customer deposits use Relworx; old pawaPay references can still be checked. */
 export const relworx = {
   api: railway,
   validate: (msisdn: string) => railway("POST", "/api/validate", { msisdn: normalizeMsisdn(msisdn) }),
-  /** All customer mobile money, including Uganda, uses pawaPay. */
+  /** The configured Relworx service supports Uganda mobile money. */
   deposit: async (input: DepositInput): Promise<any> => {
     const phone = normalizeMsisdn(input.msisdn);
     const currency = input.currency ?? CURRENCY_CODE;
     mobileMoneyProvider(phone, currency);
     if (currency.toUpperCase() === "UGX") validateUgandaAmount(input.amount);
-    return pawaPayDeposit({
-      data: {
-        phone,
+    return railway("POST", "/api/deposit", {
+        msisdn: phone,
         amount: input.amount,
         currency,
         reference: input.reference,
         description: input.description ?? "MOVIEMAX subscription",
-        ...(input.provider ? { provider: input.provider } : {}),
-      },
     });
   },
   withdraw: async (input: DepositInput): Promise<any> => {
     const msisdn = normalizeMsisdn(input.msisdn);
     const currency = input.currency ?? CURRENCY_CODE;
-    mobileMoneyProvider(msisdn, currency);
+    if (countryFromPhone(msisdn)?.code === "UG") mobileMoneyProvider(msisdn, currency);
     if (countryFromPhone(msisdn)?.code === "UG") {
       validateUgandaAmount(input.amount);
       return railway("POST", "/api/withdraw", { ...input, msisdn, currency });
@@ -122,8 +119,8 @@ export const relworx = {
     if (!result.ok) throw new Error(result.message);
     return { ...result, internal_reference: result.reference };
   },
-  requestStatus: async (id: string, _kind: "deposits" | "payouts" = "deposits"): Promise<any> => {
-    if (/^[0-9a-f-]{36}$/i.test(id)) {
+  requestStatus: async (id: string, _kind: "deposits" | "payouts" = "deposits", provider?: string): Promise<any> => {
+    if (mobileMoneyStatusProvider(id, provider) === 'pawapay') {
       if (_kind === "payouts") {
         const user = getFbAuth().currentUser;
         if (!user) throw new Error("Please sign in again.");

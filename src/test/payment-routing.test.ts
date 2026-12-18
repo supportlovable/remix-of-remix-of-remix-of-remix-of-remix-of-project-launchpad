@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mobileMoneyProvider, validateUgandaAmount } from '@/lib/payment-routing';
+import { mobileMoneyProvider, mobileMoneyStatusProvider, validateUgandaAmount } from '@/lib/payment-routing';
 vi.mock('@/lib/firebase', () => ({ getFbAuth: () => ({ currentUser: null }) }));
 vi.mock('@/lib/payment-keys.server', () => ({ paymentKey: () => 'test-token' }));
 import { startDeposit } from '@/lib/pawapay.server';
 afterEach(() => vi.unstubAllGlobals());
 describe('country payment routing', () => {
-  it('uses pawaPay for Uganda mobile money', () => expect(mobileMoneyProvider('+256701345672', 'UGX')).toBe('pawapay'));
-  it.each([['+254701345672','KES'],['+250781345672','RWF'],['+243991345672','CDF'],['+260971345672','ZMW']])('keeps %s on pawaPay', (phone,currency) => expect(mobileMoneyProvider(phone,currency)).toBe('pawapay'));
+  it('uses Relworx for Uganda mobile money', () => expect(mobileMoneyProvider('+256701345672', 'UGX')).toBe('relworx'));
+  it.each([['+254701345672','KES'],['+250781345672','RWF'],['+243991345672','CDF'],['+260971345672','ZMW']])('directs %s to card instead of the unavailable provider', (phone,currency) => expect(() => mobileMoneyProvider(phone,currency)).toThrow('card'));
+  it('checks new Relworx references with Relworx even when they look like UUIDs', () => expect(mobileMoneyStatusProvider('11111111-1111-4111-8111-111111111111', 'relworx')).toBe('relworx'));
+  it('preserves checks of earlier pawaPay payments', () => expect(mobileMoneyStatusProvider('11111111-1111-4111-8111-111111111111')).toBe('pawapay'));
   it.each([['+256701345672', 'AIRTEL_UGA'], ['+256771345672', 'MTN_MOMO_UGA']])('starts %s through pawaPay v2', async (phone, provider) => {
     const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify(
       url.includes('active-conf') ? { countries: [{ providers: [

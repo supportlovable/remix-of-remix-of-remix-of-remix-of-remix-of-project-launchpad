@@ -88,7 +88,8 @@ async function developerPaymentState(order: DeveloperOrder, idToken: string) {
     return { status: state.state === "paid" ? "success" as const : state.state === "failed" ? "failed" as const : "pending" as const, message: state.message, payload: state };
   }
   if (method === "mobile_money") {
-    if (/^[0-9a-f-]{36}$/i.test(internal)) {
+    const { mobileMoneyStatusProvider } = await import('./payment-routing');
+    if (mobileMoneyStatusProvider(internal, String(order['provider'] ?? '')) === 'pawapay') {
       const { depositStatus } = await import("./pawapay.server");
       const state = await depositStatus(internal);
       return { ...state, payload: state };

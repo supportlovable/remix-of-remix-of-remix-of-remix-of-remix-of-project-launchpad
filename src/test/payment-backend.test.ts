@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/fdb", () => ({ fdb: {} }));
 vi.mock("../lib/fdb", () => ({ fdb: {} }));
+vi.mock('@/lib/firebase', () => ({ getFbAuth: () => ({ currentUser: { getIdToken: async () => 'test-token' } }) }));
 vi.mock("@/lib/pawapay.functions", () => ({
   pawaPayDeposit: vi.fn(async () => ({ internal_reference: '11111111-1111-4111-8111-111111111111', status: 'pending' })),
   pawaPayDepositStatus: vi.fn(async () => ({ status: 'success', message: 'Payment received' })),
@@ -15,16 +16,16 @@ import { pawaPayDeposit, pawaPayDepositStatus } from "@/lib/pawapay.functions";
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe('Uganda customer checkout', () => {
-  it('uses pawaPay initiation and confirmation without calling Railway', async () => {
-    const fetchMock = vi.fn();
+  it('uses Relworx initiation and confirmation without calling pawaPay', async () => {
+    const reference = '11111111-1111-4111-8111-111111111111';
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => new Response(JSON.stringify(init.method === 'POST' ? { internal_reference: reference, status: 'pending' } : { status: 'success' }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     const result = await relworx.deposit({ msisdn: '0701345672', amount: 500, currency: 'UGX', reference: 'checkout-test' });
-    expect(pawaPayDeposit).toHaveBeenCalledWith({ data: {
-      phone: '+256701345672', amount: 500, currency: 'UGX', reference: 'checkout-test', description: 'MOVIEMAX subscription',
-    } });
-    expect(await relworx.requestStatus(result.internal_reference)).toMatchObject({ status: 'success' });
-    expect(pawaPayDepositStatus).toHaveBeenCalledWith({ data: { id: result.internal_reference } });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/deposit'), expect.objectContaining({ method: 'POST', body: JSON.stringify({ msisdn: '+256701345672', amount: 500, currency: 'UGX', reference: 'checkout-test', description: 'MOVIEMAX subscription' }) }));
+    expect(await relworx.requestStatus(result.internal_reference, 'deposits', 'relworx')).toMatchObject({ status: 'success' });
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/request-status?internal_reference=' + reference), expect.objectContaining({ method: 'GET' }));
+    expect(pawaPayDeposit).not.toHaveBeenCalled();
+    expect(pawaPayDepositStatus).not.toHaveBeenCalled();
   });
 });
 

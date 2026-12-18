@@ -56,7 +56,7 @@ export default function WhopEmbed({
     // Whop's real wallet buttons and card checkout, right here on our page.
     return (
       <Suspense fallback={<div className="grid min-h-24 place-items-center"><Loader2 className="size-6 animate-spin" /></div>}>
-        <WhopInlineCheckout
+        <div className="space-y-3"><WhopInlineCheckout
           configId={sessionId}
           email={email}
           name={name}
@@ -65,6 +65,11 @@ export default function WhopEmbed({
           returnUrl={txId ? `${window.location.origin}/pay/${txId}?whop=return` : undefined}
           onDone={() => { setOpen(false); onDone?.(); }}
         />
+        <Button asChild className="min-h-11 w-full bg-plan-button text-plan-foreground">
+          <a href={url} target="_blank" rel="noopener noreferrer"><CreditCard className="size-5" />Pay with card</a>
+        </Button>
+        <p className="text-center text-xs">Secure Whop checkout opens in a new tab. This page confirms your payment automatically.</p>
+        </div>
       </Suspense>
     );
   }

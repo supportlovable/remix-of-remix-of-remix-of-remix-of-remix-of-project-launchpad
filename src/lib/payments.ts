@@ -142,7 +142,7 @@ export async function createPaymentIntent(input: {
     rememberTx(id);
     return saved;
   }
-  if (input.method === 'card') {
+  if (['card', 'google_pay', 'apple_pay'].includes(input.method)) {
     const saved = await saveCardOrder({ data: { idToken: await cardBuyerToken(), order: {
       id, user_id: input.userId, method: 'card', status: 'pending', amount: Number(row.amount),
       base_amount: input.plan.price, currency, plan_id: input.plan.id, plan_name: input.plan.name,
@@ -241,7 +241,7 @@ async function activateDeveloperPlan(tx: Row, source: string) {
   });
 }
 
-async function activateSubscription(tx: Row, source = "pawapay") {
+async function activateSubscription(tx: Row, source = "relworx") {
   if (String(tx.tier ?? "").startsWith("api_")) return activateDeveloperPlan(tx, source);
   // One transaction may only ever grant one subscription, no matter how many
   // pollers (this tab, the provider hook, the /pay page) confirm it at once.
@@ -328,7 +328,7 @@ async function runSync(txId: string): Promise<SyncResult> {
   if (!tx.internal_reference) return { status: "pending", message: "Waiting for payment to start" };
 
   try {
-    const result = readStatus(await relworx.requestStatus(String(tx.internal_reference)));
+    const result = readStatus(await relworx.requestStatus(String(tx.internal_reference), 'deposits', tx.provider ? String(tx.provider) : undefined));
     if (result.status === "success") {
       // Claim the transaction first, then re-read it: if another tab already
       // completed it, we skip activation instead of granting a second plan.
@@ -401,8 +401,10 @@ export async function startCardCheckout(tx: Row) {
 
 /** Same as startCardCheckout, but also returns the Whop session id for the embedded form. */
 export async function startCardSession(tx: Row, email?: string) {
+  if (!tx.database_card_order && !tx.database_developer_order) await startCustomCard(tx);
   const res = await startWhopCheckout({
     data: {
+      idToken: await cardBuyerToken(),
       txId: String(tx.id),
       reference: String(tx.reference ?? tx.id),
       planName: String(tx.plan_name ?? "Membership"),
@@ -416,7 +418,7 @@ export async function startCardSession(tx: Row, email?: string) {
   rememberCardTx(String(tx.id));
   if (tx.database_developer_order) {
     await attachRegistrationOrder({ data: { idToken: await cardBuyerToken(), txId: String(tx.id), method: tx.method === 'google_pay' || tx.method === 'apple_pay' ? tx.method : 'card', internalReference: res.sessionId } });
-  } else {
+  } else if (!tx.database_card_order) {
     await fdb
       .from("luo_transactions")
       .update({ internal_reference: res.sessionId, used_at: nowIso() })

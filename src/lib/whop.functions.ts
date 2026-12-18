@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createWhopCheckout, ensureWhopDomain, whopPaymentState } from "./whop.server";
 
 const startSchema = z.object({
+  idToken: z.string().min(20).max(12000),
   txId: z.string().min(1),
   reference: z.string().min(1),
   planName: z.string().min(1),
@@ -30,11 +31,22 @@ export const startWhopCheckout = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const origin = safeOrigin(data.origin) ?? process.env["SITE_URL"] ?? "https://movie-max.site";
     try {
-      const { origin: _origin, ...input } = data;
+      const { loadCardOrder } = await import('./whop-card.server');
+      const { order } = await loadCardOrder(data.idToken, data.txId);
       const session = await createWhopCheckout({
-        ...input,
+        txId: data.txId,
+        reference: String(order['reference'] ?? data.txId),
+        planName: String(order['plan_name'] ?? 'Membership'),
+        amount: Number(order['amount']),
+        currency: String(order['currency']),
+        ...(data.email ? { email: data.email } : {}),
         redirectUrl: `${origin}/pay/${data.txId}?whop=return`,
       });
+      if (order['database_card_order']) {
+        const { putRecord } = await import('./record-store.server');
+        const { cardOrderId } = await import('./card-order-record');
+        await putRecord(cardOrderId(data.txId), String(order['user_id']), { ...order, internal_reference: session.id }, { token: data.idToken });
+      }
       return {
         ok: true as const,
         sessionId: session.id,

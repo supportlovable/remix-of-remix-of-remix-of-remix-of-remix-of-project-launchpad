@@ -43,6 +43,11 @@ describe('card payments kept in the account Firebase', () => {
     await expect(completeBuyerCardOrder('signed', 'tx123')).rejects.toThrow('not been confirmed');
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
+  it('uses the saved checkout session to match wallet payments', async () => {
+    mocks.one.mockResolvedValueOnce({ ...stored, data: { ...order, internal_reference: 'ch_saved_session' } }).mockResolvedValueOnce({ id: 'card-subscription:tx123', user_id: 'buyer', data: {} });
+    await completeBuyerCardOrder('signed', 'tx123');
+    expect(mocks.state).toHaveBeenCalledWith('tx123', 'ch_saved_session');
+  });
   it('does not mark payment completed when membership activation fails', async () => {
     mocks.one.mockResolvedValueOnce(stored).mockResolvedValueOnce(null);
     mocks.upsert.mockRejectedValue(new Error('unavailable'));

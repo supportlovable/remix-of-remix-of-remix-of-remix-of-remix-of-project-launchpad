@@ -7,7 +7,7 @@ export async function loadCardOrder(idToken: string, txId: string) {
   const who = await verifyUploader(new Request('https://local/', { headers: { authorization: `Bearer ${idToken}` } }));
   if (!who) throw new Error('Please sign in again.');
   const { readStoredCardOrder } = await import('./card-orders.server');
-  const saved = await readStoredCardOrder(who.uid, txId);
+  const saved = await readStoredCardOrder(who.uid, txId, idToken);
   const { readDeveloperOrder } = await import('./developer-orders.server');
   const registration = saved ? null : await readDeveloperOrder(idToken, txId).catch(() => null);
   const { fsGet } = await import('./developer-api');

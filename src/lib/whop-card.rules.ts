@@ -5,7 +5,7 @@ export function cardMinorAmount(amount: number, currency: string) {
 }
 export function requireCardOrder(order: Record<string, unknown> | null, uid: string) {
   if (!order || order['user_id'] !== uid) throw new Error('Payment not found for this account.');
-  if (order['method'] !== 'card') throw new Error('This is not a card payment.');
+  if (!['card', 'apple_pay', 'google_pay'].includes(String(order['method']))) throw new Error('This is not a card payment.');
   if (['completed', 'expired', 'failed'].includes(String(order['status']))) throw new Error('Start a new card payment for this plan.');
   cardMinorAmount(Number(order['amount']), String(order['currency']));
   return order;

@@ -184,7 +184,7 @@ function PayPage() {
               <div className="mt-4">
                 <p className="text-[11px] font-semibold opacity-70">Payment method</p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  {METHODS.map((m) => {
+                  {METHODS.filter((m) => country.code === 'UG' || m.id !== 'mobile_money').map((m) => {
                     const Icon = m.icon;
                     const active = method === m.id;
                     return (

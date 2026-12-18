@@ -220,7 +220,7 @@ async function chargeHeroFeature(phone: string, description: string, amount = HE
   for (let i = 0; i < 30 && last.status === "pending"; i++) {
     await new Promise((r) => setTimeout(r, 3000));
     try {
-      last = readStatus(await relworx.requestStatus(String(internal)));
+      last = readStatus(await relworx.requestStatus(String(internal), 'deposits', 'relworx'));
     } catch {
       continue;
     }

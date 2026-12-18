@@ -64,7 +64,7 @@ export async function completeBuyerCardOrder(idToken: string, txId: string) {
   const order = await readStoredCardOrder(uid, txId, idToken);
   if (!order) return false;
   const { whopPaymentState } = await import('./whop.server');
-  const state = await whopPaymentState(txId);
+  const state = await whopPaymentState(txId, order['internal_reference'] ? String(order['internal_reference']) : undefined);
   if (state.state !== 'paid') throw new Error('Card payment has not been confirmed yet.');
   const subscriptionId = `card-subscription:${txId}`;
   const existing = await getRecord(subscriptionId, idToken).catch(() => { throw new Error('Could not check membership activation.'); });
