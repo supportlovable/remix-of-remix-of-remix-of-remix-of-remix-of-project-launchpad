@@ -1,7 +1,6 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { Play } from "lucide-react";
 import { Sidebar } from "@/components/youku/Sidebar";
 import { TopBar } from "@/components/youku/TopBar";
 import { MobileNav } from "@/components/youku/MobileNav";
@@ -18,9 +17,7 @@ import { heroHref, loadHeroSlides } from "@/lib/hero";
 import { watchSlug } from "@/lib/watch-links";
 import { MovieBoxFeed } from "@/components/youku/MovieBoxFeed";
 import { SiteFooter } from "@/components/youku/SiteFooter";
-import { vjInfo } from "@/lib/vj";
-
-type HeroCard = { id: string; title: string; image: string | null; watchId?: string | undefined; href: string; vj?: string | null | undefined; promo: boolean; meta: string };
+import { HERO_GRID, HomeHero, type HeroCard } from "@/components/youku/HomeHero";
 
 const homeQuery = queryOptions({
   queryKey: ["home"],
@@ -123,11 +120,6 @@ function HomePage() {
         promo: false,
         meta: [s.year, s.genre, s.rating ? `IMDb ${s.rating}` : null].filter(Boolean).join(" · "),
       }));
-  // The hero never stops: the track repeats the cards and drifts left slowly
-  // forever instead of jumping between fixed pages.
-  const copies = Math.max(2, Math.ceil(6 / Math.max(slides.length, 1)));
-  const marqueeDur = Math.max(28, slides.length * 8);
-
   // Keep the skeleton up until the first visible slide images have actually
   // downloaded, so cards never pop in half-loaded under or beside it.
   const [heroReady, setHeroReady] = useState(false);
@@ -136,7 +128,7 @@ function HomePage() {
     setHeroReady(false);
     if (!slides.length) return;
     let cancelled = false;
-    const first = slides.slice(0, 4).map((s) => s.image).filter(Boolean) as string[];
+    const first = slides.slice(0, 2).map((s) => s.image).filter(Boolean) as string[];
     const done = () => {
       if (!cancelled) setHeroReady(true);
     };
@@ -191,89 +183,16 @@ function HomePage() {
         <div className="relative">
           <TopBar />
 
-          {(!heroReady || !slides.length) && (
-            <div className="px-3 pt-[68px] sm:px-4 lg:px-0 lg:pt-20">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="aspect-[16/9] animate-pulse rounded-xl bg-muted/40" />
-                ))}
+          <div className="px-3 pt-[68px] sm:px-4 lg:px-2 lg:pt-20">
+            {heroReady && slides.length ? (
+              <HomeHero slides={slides} />
+            ) : (
+              <div className={HERO_GRID}>
+                <div className="animate-pulse rounded-2xl bg-muted/40" />
+                <div className="hidden animate-pulse rounded-2xl bg-muted/40 sm:block" />
               </div>
-            </div>
-          )}
-
-          {heroReady && !!slides.length && (
-            <section className="relative px-3 pt-[68px] [--card-w:calc((100vw-12px)/1.9)] sm:px-4 sm:[--card-w:calc((100vw-56px)/3)] lg:pt-20 lg:[--card-w:calc((100vw-80px)/3)] lg:px-2">
-              {/* The hero never stops: cards in animated gradient holders pass
-                  slowly across the page forever — 2 across on mobile, 3 bigger
-                  ones on desktop. Hovering pauses the pass. */}
-              <div className="hero-marquee overflow-hidden">
-                <div
-                  className="hero-marquee-track flex w-max"
-                  style={
-                    {
-                      "--copies": copies,
-                      animationDuration: `${marqueeDur}s`,
-                    } as CSSProperties
-                  }
-                >
-                  {Array.from({ length: copies }).map((_, c) => (
-                    <div key={c} className="flex" aria-hidden={c > 0}>
-                      {slides.map((s, i) => (
-                        <div
-                          key={`${c}-${s.id}`}
-                          className="w-[calc(var(--card-w)+8px)] shrink-0 px-1"
-                        >
-                          <div className="hero-ring rounded-2xl p-[2px]">
-                            <HeroLink
-                              card={s}
-                              tabIndex={c === 0 ? 0 : -1}
-                              className="group relative block aspect-[16/9] overflow-hidden rounded-[calc(1rem-2px)] bg-card"
-                            >
-                              {s.vj && (
-                                <span className={`absolute left-2 top-2 z-10 rounded-md bg-gradient-to-r px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary-foreground shadow sm:text-xs ${vjInfo(s.vj)?.gradient ?? "bg-primary"}`}>
-                                  {vjInfo(s.vj)?.name}
-                                </span>
-                              )}
-                              {s.promo && (
-                                <span className="absolute left-2 top-2 z-10 rounded-md bg-background px-2 py-0.5 text-[10px] font-bold uppercase text-foreground shadow sm:text-xs">
-                                  Promo
-                                </span>
-                              )}
-                              {s.image ? (
-                                <img
-                                  src={s.image}
-                                  alt={s.title}
-                                  loading={c === 0 ? "eager" : "lazy"}
-                                  fetchPriority={c === 0 && i === 0 ? "high" : "auto"}
-                                  decoding="async"
-                                  className="size-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.04]"
-                                />
-                              ) : (
-                                <div className="size-full bg-muted" />
-                              )}
-
-                              <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-1 p-2 sm:gap-1.5 sm:p-3 lg:p-4">
-                                <h2 className="line-clamp-2 rounded-md bg-background px-2 py-1 text-[11px] font-bold leading-tight text-foreground sm:text-sm lg:text-base">
-                                  {s.title}
-                                </h2>
-                                <span className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[10px] font-semibold text-primary-foreground sm:px-2.5 sm:py-1.5 sm:text-xs">
-                                  <Play className="size-3 fill-current sm:size-3.5" />
-                                  {s.promo ? "Open" : "Play"}
-                                </span>
-                                <p className="hidden max-w-[240px] truncate rounded-md bg-background px-2 py-1 text-[10px] text-foreground sm:block">
-                                  {s.meta}
-                                </p>
-                              </div>
-                            </HeroLink>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
+            )}
+          </div>
 
           <div className="relative z-20 mt-4 mb-3 pl-3 sm:pl-4 lg:pl-2">
             <VjRail />
@@ -313,20 +232,5 @@ function HomePage() {
       <MobileNav />
       <AppDownloadBanner />
     </div>
-  );
-}
-
-function HeroLink({ card, children, ...rest }: { card: HeroCard; children: ReactNode; tabIndex: number; className: string }) {
-  if (card.watchId)
-    return (
-      <Link to="/watch/$id" params={{ id: card.watchId }} {...rest}>
-        {children}
-      </Link>
-    );
-  const external = /^https?:\/\//.test(card.href);
-  return (
-    <a href={card.href} {...rest} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-      {children}
-    </a>
   );
 }
