@@ -699,23 +699,26 @@
 }
 
 /* ---- Hero: slow continuous pass + animated gradient ring around each card ---- */
-@keyframes hero-zoom {
-  from {
-    scale: 1.04;
-  }
-  to {
-    scale: 1.1;
-  }
+/* Home hero: one wide slide and an "up next" slide that slides into its place. */
+.hero-stage {
+  --hero-gap: 10px;
+  --hero-big: 100%;
+  --hero-small: 100%;
 }
 
-/* Home hero backdrop: slow push-in while a slide is up, like the desktop app. */
-.hero-zoom {
-  scale: 1.04;
+.hero-dots {
+  right: 12px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hero-zoom {
-    animation: hero-zoom 9s linear both, enter 1s;
+@media (min-width: 40rem) {
+  .hero-stage {
+    --hero-gap: 14px;
+    --hero-small: calc((100% - var(--hero-gap)) / 3.3);
+    --hero-big: calc((100% - var(--hero-gap)) * 2.3 / 3.3);
+  }
+
+  .hero-dots {
+    right: calc(var(--hero-small) + var(--hero-gap) + 16px);
   }
 }
 
