@@ -39,7 +39,7 @@ export async function teso<T>(params: Record<string, string | number | undefined
       if (body?.success) return body;
       if (body?.message) message = body.message;
     }
-    await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
   }
   throw new Error(message || "We couldn't reach Teso Movies");
 }

@@ -27,10 +27,12 @@ export function TesoHome({ vj = "" }: { vj?: string }) {
   const [total, setTotal] = useState(Infinity);
   const [loading, setLoading] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
+  const quiet = useRef(0);
 
   useEffect(() => {
     setErr("");
     let off = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const list = <T,>(params: Parameters<typeof teso>[0]) => teso<T[]>(params).then((r) => r.data).catch(() => null);
     void Promise.all([
       list<TesoTitle>({ action: "featured" }),
@@ -41,10 +43,17 @@ export function TesoHome({ vj = "" }: { vj?: string }) {
     ]).then(([f, l, t, s, v]) => {
       if (off) return;
       // One missing row must not hide the whole page; only a total failure shows the retry card.
-      if (!f && !l && !t && !s && !v) return setErr("We couldn't reach Teso Movies");
+      if (!f && !l && !t && !s && !v) {
+        // Teso sometimes shuts the door for a few seconds: keep trying quietly before asking the visitor.
+        if (quiet.current >= 4) return setErr("We couldn't reach Teso Movies");
+        quiet.current++;
+        timer = setTimeout(() => setTries((n) => n + 1), 3000 * quiet.current);
+        return;
+      }
+      quiet.current = 0;
       setHome({ featured: (f?.length ? f : (l ?? t ?? [])).slice(0, 5), latest: l ?? [], trending: t ?? [], series: s ?? [], vjs: (v ?? []).filter((x) => x.movie_count > 0) });
     });
-    return () => { off = true; };
+    return () => { off = true; clearTimeout(timer); };
   }, [tries]);
 
   // Reset the endless list when the VJ changes.
@@ -84,7 +93,7 @@ export function TesoHome({ vj = "" }: { vj?: string }) {
     return (
       <div className="mt-8 rounded-2xl bg-card p-8 text-center ring-1 ring-border">
         <p className="font-bold text-foreground">We couldn't reach Teso Movies</p>
-        <Button className="mt-4" onClick={() => setTries((n) => n + 1)}>Try again</Button>
+        <Button className="mt-4" onClick={() => { quiet.current = 0; setTries((n) => n + 1); }}>Try again</Button>
       </div>
     );
 
