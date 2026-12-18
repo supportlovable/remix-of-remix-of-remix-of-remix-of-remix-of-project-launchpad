@@ -52,11 +52,19 @@ type ProbeSubject = {
   title?: unknown;
 };
 
+/** Titles to try for the file test: movies first, then series, a few of each. */
+export function probeCandidates<T extends { subjectType?: unknown }>(subjects: T[]): T[] {
+  const movies = subjects.filter((s) => Number(s.subjectType) === 1);
+  const series = subjects.filter((s) => Number(s.subjectType) === 2);
+  return [...movies.slice(0, 3), ...series.slice(0, 3)];
+}
+
 /** Streams the first KB of a real catalog movie through the candidate relay. */
 export async function checkMovieFile(relay: string): Promise<RelayCheck> {
   const { webRequest } = await import("./moviebox");
-  let movie: ProbeSubject | undefined;
-  for (let page = 0; page < 3 && !movie; page++) {
+  // Trending is often all series, so a series episode is an equally valid probe.
+  const found: ProbeSubject[] = [];
+  for (let page = 0; page < 3 && !found.some((s) => Number(s.subjectType) === 1); page++) {
     const feed = await webRequest(
       "GET",
       `/subject/trending?page=${page}&perPage=18`,
@@ -66,18 +74,18 @@ export async function checkMovieFile(relay: string): Promise<RelayCheck> {
       relay,
     );
     const subjects: ProbeSubject[] = Array.isArray(feed?.subjectList) ? feed.subjectList : [];
-    movie = subjects.find(
-      (subject) =>
-        Number(subject.subjectType) === 1 &&
-        typeof subject.subjectId !== "undefined" &&
-        typeof subject.detailPath === "string" &&
-        subject.detailPath.length > 0,
+    found.push(
+      ...subjects.filter(
+        (subject) =>
+          typeof subject.subjectId !== "undefined" &&
+          typeof subject.detailPath === "string" &&
+          subject.detailPath.length > 0,
+      ),
     );
   }
-  if (!movie) return { ok: false, message: "Relay passes MovieBox requests, but no movie was found to test the file stream." };
+  const candidates = probeCandidates(found);
+  if (!candidates.length) return { ok: false, message: "Relay passes MovieBox requests, but no title was found to test the file stream." };
 
-  const subjectId = String(movie.subjectId);
-  const detailPath = String(movie.detailPath);
   const domainData = await webRequest(
     "GET",
     "/media-player/get-domain",
@@ -89,13 +97,18 @@ export async function checkMovieFile(relay: string): Promise<RelayCheck> {
   const domain = typeof domainData === "string" && domainData.startsWith("https://")
     ? domainData.replace(/\/+$/, "")
     : "https://mzfi.me";
-  const playPath = `/subject/play?subjectId=${encodeURIComponent(subjectId)}&se=0&ep=0&detailPath=${encodeURIComponent(detailPath)}&streamSignType=1`;
-  const playReferer = `${domain}/spa/videoPlayPage/movies/${encodeURIComponent(detailPath)}?id=${subjectId}&detailSe=0&detailEp=0&lang=en`;
 
   let info: any = null;
-  for (const host of [domain, "https://h5-api.aoneroom.com"]) {
-    info = await webRequest("GET", playPath, undefined, host, playReferer, relay).catch(() => null);
-    if (Array.isArray(info?.streams) && info.streams.length) break;
+  search: for (const title of candidates) {
+    const subjectId = String(title.subjectId);
+    const detailPath = String(title.detailPath);
+    const part = Number(title.subjectType) === 1 ? 0 : 1;
+    const playPath = `/subject/play?subjectId=${encodeURIComponent(subjectId)}&se=${part}&ep=${part}&detailPath=${encodeURIComponent(detailPath)}&streamSignType=1`;
+    const playReferer = `${domain}/spa/videoPlayPage/movies/${encodeURIComponent(detailPath)}?id=${subjectId}&detailSe=${part}&detailEp=${part}&lang=en`;
+    for (const host of [domain, "https://h5-api.aoneroom.com"]) {
+      info = await webRequest("GET", playPath, undefined, host, playReferer, relay).catch(() => null);
+      if (Array.isArray(info?.streams) && info.streams.some(isFullWebStream)) break search;
+    }
   }
   const streams: any[] = Array.isArray(info?.streams) ? info.streams : [];
   const first = streams.find(
