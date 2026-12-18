@@ -8,7 +8,7 @@ export const DEFAULT_MOVIE_RELAY = "https://dapper-salmiakki-83a2e1.netlify.app"
 export const MOVIE_RELAY_KEY = "movie_relay";
 
 const FIRESTORE_DOC =
-  "https://firestore.googleapis.com/v1/projects/luo-film-2026/databases/(default)/documents/app_settings/movie_relay?key=AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0";
+  "https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents/app_settings/movie_relay?key=AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE";
 const CACHE_MS = 60_000;
 
 /** Returns a clean https origin (no trailing slash) or null when invalid. */

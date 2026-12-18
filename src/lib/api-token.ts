@@ -9,7 +9,7 @@ export const API_TOKEN_KEY = "api_token";
 export type ApiTokenSetting = { hash: string; last4: string; created_at: string };
 
 const FIRESTORE_DOC =
-  "https://firestore.googleapis.com/v1/projects/luo-film-2026/databases/(default)/documents/app_settings/api_token?key=AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0";
+  "https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents/app_settings/api_token?key=AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE";
 const CACHE_MS = 60_000;
 
 /** Reads the token from `Authorization: Bearer`, `X-API-Key`, or `?api_key=` / `?token=`. */

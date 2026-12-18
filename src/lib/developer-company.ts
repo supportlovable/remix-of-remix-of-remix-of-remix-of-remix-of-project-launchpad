@@ -1,5 +1,5 @@
 import type { DevSubscription } from "./developer-plans";
-import type { JsonValue } from "./database-rules";
+import type { JsonValue } from "./firestore-rest";
 
 /** Company onboarding rules. The processing fee buys one seven-day trial only. */
 export const DEVELOPER_PROCESSING_FEE_USD = 2.34;

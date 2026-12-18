@@ -72,4 +72,4 @@ use the editor.
 - Android app: see `mobile-app/AGENTS.md`.
 - Desktop app: see `electron/AGENTS.md`.
 
-- This project has no Lovable Cloud: `src/integrations/supabase` is absent and `src/start.ts` registers no Supabase auth middleware. Why: sign-in is Firebase and the movie database is the owner's own Supabase project, reached through `database.server.ts`.
+- This project has no Lovable Cloud and no Supabase: sign-in and data are two Firebase projects (see `src/lib/AGENTS.md`), and `src/start.ts` registers no Supabase auth middleware. Why: the owner runs their own Firebase and removed the Supabase database.

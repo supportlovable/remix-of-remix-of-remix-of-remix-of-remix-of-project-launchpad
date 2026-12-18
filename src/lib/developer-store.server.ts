@@ -1,11 +1,19 @@
-import { databaseClient, subscriptionCaller } from "./database.server";
-import type { JsonValue } from "./database-rules";
+import { getRecord, prefixRecords, putRecord, userRecords, type StoreRow } from "./record-store.server";
 
-export type DeveloperRow = { id: string; user_id: string; data: Record<string, JsonValue> };
+export type DeveloperRow = StoreRow;
 
+/** The signed-in caller; `admin` is the main admin or an account with an assigned admin role. */
 export async function developerUser(idToken: string) {
-  const who = await subscriptionCaller(idToken);
-  return { uid: who.uid, email: who.email, admin: who.admin };
+  const { verifyUploader } = await import("./r2-upload.server");
+  const { isAdminEmail } = await import("./admin-identity");
+  const who = await verifyUploader(new Request("https://local/", { headers: { authorization: `Bearer ${idToken}` } }));
+  if (!who) throw new Error("Please sign in again.");
+  let admin = isAdminEmail(who.email);
+  if (!admin) {
+    const { fsWhere } = await import("./developer-api");
+    admin = (await fsWhere("user_roles", "user_id", who.uid).catch(() => [])).some((row) => String(row["role"] ?? "").toLowerCase() === "admin");
+  }
+  return { uid: who.uid, email: who.email, admin };
 }
 
 export async function requireDeveloperAdmin(idToken: string) {
@@ -15,32 +23,22 @@ export async function requireDeveloperAdmin(idToken: string) {
 }
 
 export async function readDeveloperRow<T extends Record<string, unknown>>(id: string, userId?: string) {
-  let query = databaseClient(true).from("firebase_subscriptions").select("id,user_id,data").eq("id", id);
-  if (userId) query = query.eq("user_id", userId);
-  const { data, error } = await query.maybeSingle();
-  if (error) throw new Error("Developer data is temporarily unavailable.");
-  if (!data) return null;
-  return { ...(data.data as T), id: data.id.replace(/^developer-(company|order|key|usage):/, ""), user_id: data.user_id } as T & { id: string; user_id: string };
+  const row = await getRecord(id).catch(() => { throw new Error("Developer data is temporarily unavailable."); });
+  if (!row || (userId && row.user_id !== userId)) return null;
+  return { ...(row.data as unknown as T), id: row.id.replace(/^developer-(company|order|key|usage):/, ""), user_id: row.user_id } as T & { id: string; user_id: string };
 }
 
 export async function writeDeveloperRow(id: string, userId: string, data: Record<string, unknown>, insertOnly = false) {
-  const { error } = await databaseClient(true).from("firebase_subscriptions").upsert(
-    { id, user_id: userId, data: data as Record<string, JsonValue> },
-    { onConflict: "id", ignoreDuplicates: insertOnly },
-  );
-  if (error) throw new Error("Could not save developer data. Please try again.");
+  await putRecord(id, userId, data, { insertOnly }).catch(() => { throw new Error("Could not save developer data. Please try again."); });
 }
 
 export async function listDeveloperRows(prefix?: string, userId?: string): Promise<DeveloperRow[]> {
-  const rows: DeveloperRow[] = [];
-  for (let offset = 0; ; offset += 500) {
-    let query = databaseClient(true).from("firebase_subscriptions").select("id,user_id,data").order("id").range(offset, offset + 499);
-    if (prefix) query = query.like("id", `${prefix}*`);
-    if (userId) query = query.eq("user_id", userId);
-    const { data, error } = await query;
-    if (error) throw new Error("Could not read developer records.");
-    rows.push(...((data ?? []) as DeveloperRow[]));
-    if ((data ?? []).length < 500) return rows;
+  try {
+    if (!prefix) return userId ? await userRecords(userId) : await prefixRecords("");
+    if (!userId) return await prefixRecords(prefix);
+    return (await userRecords(userId)).filter((row) => row.id.startsWith(prefix));
+  } catch {
+    throw new Error("Could not read developer records.");
   }
 }
 

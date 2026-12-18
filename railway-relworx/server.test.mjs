@@ -33,7 +33,7 @@ test('HTTP flow verifies identity, protects admin funds, preserves idempotency a
   const token = uid => {
     const now = Math.floor(Date.now()/1000);
     const h = Buffer.from(JSON.stringify({alg:'RS256',kid:'test'})).toString('base64url');
-    const b = Buffer.from(JSON.stringify({sub:uid,aud:'luo-film-2026',iss:'https://securetoken.google.com/luo-film-2026',email:uid==='owner'?'mainplatform.nexus@gmail.com':`${uid}@example.com`,iat:now,exp:now+3600})).toString('base64url');
+    const b = Buffer.from(JSON.stringify({sub:uid,aud:'movie-max-2027',iss:'https://securetoken.google.com/movie-max-2027',email:uid==='owner'?'mainplatform.nexus@gmail.com':`${uid}@example.com`,iat:now,exp:now+3600})).toString('base64url');
     return `${h}.${b}.${sign('RSA-SHA256',Buffer.from(`${h}.${b}`),privateKey).toString('base64url')}`;
   };
   const calls = [];

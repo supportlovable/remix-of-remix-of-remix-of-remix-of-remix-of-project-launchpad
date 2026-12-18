@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { fromFirestoreValue } from "./firestore-rest";
 import { ANNOUNCEMENT_KEY, liveAnnouncement, type Announcement } from "./announcement";
 
-const DOC = `https://firestore.googleapis.com/v1/projects/luo-film-2026/databases/(default)/documents/app_settings/${ANNOUNCEMENT_KEY}?key=AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0`;
+const DOC = `https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents/app_settings/${ANNOUNCEMENT_KEY}?key=AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE`;
 const CACHE_MS = 60_000;
 let cached: { value: Partial<Announcement> | null; at: number } | null = null;
 

@@ -65,7 +65,7 @@ const text = (value, name, max = 120) => {
 };
 export function createService(env = process.env, upstream = fetch) {
   // Fixed in code so Railway needs only the three Relworx variables.
-  const project = 'luo-film-2026';
+  const project = 'movie-max-2027';
   const admins = new Set(ADMIN_EMAILS);
   // Duplicate-charge guard kept in memory; Relworx also refuses a reused reference.
   const records = {};

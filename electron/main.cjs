@@ -15,7 +15,7 @@ const {
 } = require("./account-rules.cjs");
 
 const DEFAULT_SITE = "https://movie-max.site";
-const ACTIVE_SITE_DOC = "https://firestore.googleapis.com/v1/projects/luo-film-2026/databases/(default)/documents/app_settings/active_site?key=AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0";
+const ACTIVE_SITE_DOC = "https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents/app_settings/active_site?key=AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE";
 const file = (n) => path.join(app.getPath("userData"), n);
 const readJson = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), "utf8")); } catch { return d; } };
 const timeout = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
@@ -120,11 +120,11 @@ ipcMain.handle("api", async (_e, p) => {
   return c ? { ...c, offline: true } : { offline: true };
 });
 
-const FS = "https://firestore.googleapis.com/v1/projects/luo-film-2026/databases/(default)/documents";
+const FS = "https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents";
 // Provider checkout and activation use the same authenticated flow as the website.
 let idToken = null;
 let clockOffset = 0;
-const FB_KEY = "AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0";
+const FB_KEY = "AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE";
 const READ_USER = `new Promise((ok) => { const r = indexedDB.open("firebaseLocalStorageDb"); r.onerror = () => ok(null);
   r.onsuccess = () => { try { const q = r.result.transaction("firebaseLocalStorage").objectStore("firebaseLocalStorage").getAll();
   q.onsuccess = () => { const u = (q.result || []).map((x) => x.value).find((v) => v && v.uid && v.stsTokenManager); ok(u ? { uid: u.uid, email: u.email, name: u.displayName, photo: u.photoURL, refreshToken: u.stsTokenManager.refreshToken, firebaseUser: u } : null); };

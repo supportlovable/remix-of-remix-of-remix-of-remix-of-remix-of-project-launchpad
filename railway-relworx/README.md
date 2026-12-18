@@ -13,7 +13,7 @@ For a repository deployment set Railway's root directory to `railway-relworx`. R
 | `RELWORX_API_KEY` | Relworx dashboard → API keys; private, never paste into chat or website code |
 | `RELWORX_ACCOUNT_NO` | Your Relworx business account number |
 | `RELWORX_WEBHOOK_KEY` | Relworx business account settings → webhook authentication key |
-| `FIREBASE_PROJECT_ID` | `luo-film-2026` (the existing sign-in project) |
+| `FIREBASE_PROJECT_ID` | `movie-max-2027` (the sign-in project) |
 | `ADMIN_UIDS` | Comma-separated Firebase user IDs of approved administrators. Dashboard → Settings → Copy my administrator ID. Only include already assigned admins. This is a separate Railway payout allowlist, not an automatic website role grant. |
 | `ALLOWED_ORIGINS` | Comma-separated exact website origins, no trailing slash, including your preview and live domains |
 | `PUBLIC_URL` | Your Railway public HTTPS origin, with no trailing slash |

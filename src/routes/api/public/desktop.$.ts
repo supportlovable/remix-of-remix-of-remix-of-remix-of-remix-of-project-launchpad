@@ -3,6 +3,7 @@ import { fetchHome, fetchMostTrending, searchCatalog, fetchDetails, fetchSources
 import { CATEGORIES, isAdultItem } from "@/lib/categories";
 import { restGetTitle, restListEpisodes, restListTitles } from "@/lib/luo-rest";
 import { fsWhere } from "@/lib/developer-api";
+import { DEFAULT_PLANS } from "@/lib/membership-plans";
 
 let uploadsCache: { at: number; rows: Awaited<ReturnType<typeof restListTitles>> } | null = null;
 let plansCache: { at: number; v: unknown } | null = null;
@@ -36,11 +37,9 @@ export const Route = createFileRoute("/api/public/desktop/$")({
         }
         case "uploads": {
           const lang = id === "teso" ? "teso" : id === "luo" ? "luo" : "luganda";
-          const { databaseReady } = await import("@/lib/database.server");
-          const migrated = await databaseReady("media");
-          if (migrated || !uploadsCache || Date.now() - uploadsCache.at > 600_000) {
+          if (!uploadsCache || Date.now() - uploadsCache.at > 600_000) {
             const rows = await restListTitles();
-            if (migrated || rows.length) uploadsCache = { at: Date.now(), rows };
+            if (rows.length) uploadsCache = { at: Date.now(), rows };
           }
           const items = (uploadsCache?.rows ?? []).filter((t) => t.language === lang)
             .sort((a, b) => (Date.parse(b.updatedAt ?? "") || 0) - (Date.parse(a.updatedAt ?? "") || 0)).slice(0, 80)
@@ -48,11 +47,10 @@ export const Route = createFileRoute("/api/public/desktop/$")({
           const cache = edgeCache();
           const cacheKey = new Request(`https://movie-max.site/__desktop_cache/uploads/${lang}`);
           if (items.length) {
-            const res = json({ items, database: migrated ? "supabase" : "firebase" }, 300);
+            const res = json({ items, database: "firebase" }, 300);
             if (cache) await cache.put(cacheKey, Response.json({ items }, { headers: { ...cors, "cache-control": "public, max-age=86400" } })).catch(() => {});
             return res;
           }
-          if (migrated) return json({ items: [], database: "supabase" }, 60);
           if (cache) {
             const hit = await cache.match(cacheKey).catch(() => null);
             if (hit) {
@@ -64,9 +62,10 @@ export const Route = createFileRoute("/api/public/desktop/$")({
         }
         case "plans": {
           if (!plansCache || Date.now() - plansCache.at > 600_000) {
-            const row = await fsWhere("app_settings", "key", "plans").then((r) => r[0]).catch(() => null);
-            if (!row?.["value"]) return Response.json({ error: "Prices temporarily unavailable" }, { status: 503, headers: cors });
-            plansCache = { at: Date.now(), v: row["value"] };
+            const rows = await fsWhere("app_settings", "key", "plans").catch(() => null);
+            if (!rows) return Response.json({ error: "Prices temporarily unavailable" }, { status: 503, headers: cors });
+            // No saved prices yet (a fresh database) means the built-in plans, as on the website.
+            plansCache = { at: Date.now(), v: rows[0]?.["value"] ?? DEFAULT_PLANS };
           }
           return json({ plans: plansCache.v }, 300);
         }
@@ -96,11 +95,9 @@ export const Route = createFileRoute("/api/public/desktop/$")({
           if (id.startsWith("up-")) {
             const rawId = id.slice(3);
             if (!rawId) return json({ error: "Invalid id" });
-            const { databaseReady } = await import("@/lib/database.server");
-            const migrated = await databaseReady("media");
-            const cached = migrated ? null : uploadsCache?.rows.find((t) => t.id === rawId) ?? null;
+            const cached = uploadsCache?.rows.find((t) => t.id === rawId) ?? null;
             const t = cached ?? await restGetTitle(rawId);
-            if (!t) return json({ error: "Not found", database: migrated ? "supabase" : "firebase" });
+            if (!t) return json({ error: "Not found", database: "firebase" });
             const episodes = t.kind === "series" || !t.videoUrl ? await restListEpisodes(rawId) : [];
             return json({ id, title: t.title, description: t.description, poster: t.poster, backdrop: t.poster, year: t.year, genre: t.genre ?? "", vj: t.vj, seasons: [], luganda: { url: t.videoUrl ?? null, episodes } }, 300);
           }

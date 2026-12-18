@@ -11,6 +11,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { getFbAuth, initAnalytics } from "@/lib/firebase";
 import { db, ensureProfile, hasAdminRole, type SessionUser } from "@/lib/db";
 import { fdb } from "@/lib/fdb";
+import { isAdminEmail } from "@/lib/admin-identity";
 import { disableGoogleAutoSelect, startGoogleOneTap } from "@/lib/google-one-tap";
 
 type Profile = Record<string, unknown> & { id?: string; email?: string | null; phone?: string | null };
@@ -56,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAdmin(false);
       setLoading(true);
       void (async () => {
-        const admin = await hasAdminRole(fbUser.uid).catch(() => false);
+        // The main admin is recognised by identity, so a fresh database never locks the owner out.
+        const admin = isAdminEmail(fbUser.email) || await hasAdminRole(fbUser.uid).catch(() => false);
         if (getFbAuth().currentUser?.uid !== fbUser.uid) return;
         setIsAdmin(admin);
         setLoading(false);

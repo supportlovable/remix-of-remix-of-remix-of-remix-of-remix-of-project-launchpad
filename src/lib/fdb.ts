@@ -17,24 +17,16 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
-import { getDb, getFbAuth } from "./firebase";
-import { isMovieCollection } from "./database-config";
-import { readMovieDatabase, writeMovieDatabase, readSubscriptionDatabase, writeSubscriptionDatabase } from "./database.functions";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { getDb, getLibraryDb } from "./firebase";
+import { isLibraryOnlyCollection, isMovieCollection, mergeLibraryRows, type MovieCollection } from "./firebase-projects";
+import { membershipRecord } from "./card-subscription";
 
 const SUBS = "luo_subscriptions";
-/** Subscriptions use the Supabase database; null means the server has no database access. */
-async function supaSubs(filters: Filter[] = [], developer = false): Promise<{ token?: string; rows: Row[] } | null> {
-  const token = await getFbAuth().currentUser?.getIdToken();
-  const userId = filters.find((f) => f.op === "eq" && f.col === "user_id" && f.value != null)?.value;
-  const result = await readSubscriptionDatabase({ data: { developer, ...(token ? { token } : {}), ...(userId != null ? { userId: String(userId) } : {}) } });
-  return result.enabled ? { ...(token ? { token } : {}), rows: applyFilters(result.rows, filters) } : null;
-}
-async function saveSubs(token: string | undefined, operation: "save" | "delete", rows: Row[]) {
-  if (!token) throw new Error("Please sign in first.");
-  for (let offset = 0; offset < rows.length; offset += 400) {
-    await writeSubscriptionDatabase({ data: { token, operation, rows: rows.slice(offset, offset + 400) } });
-  }
-}
+const API_SUBS = "api_subscriptions";
+
+/** Activity is kept in the earlier project; everything else lives in the account project. */
+const dbFor = (table: string) => (isLibraryOnlyCollection(table) ? getLibraryDb() : getDb());
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // `any` on purpose: Firestore documents are dynamic and screens read them freely.
@@ -48,8 +40,85 @@ const uuid = () =>
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 async function readAll(table: string): Promise<Row[]> {
-  const snap = await getDocs(collection(getDb(), table));
+  const snap = await getDocs(collection(dbFor(table), table));
   return snap.docs.map((d) => ({ ...(d.data() as Row), id: d.id }));
+}
+
+/* ---------------- uploaded movies: two projects, one list ---------------- */
+
+/** Movies uploaded before the move; `null` when the earlier project cannot be read right now. */
+const fetchEarlier = createIsomorphicFn()
+  .server(async (table: MovieCollection): Promise<Row[] | null> => {
+    const { listEarlierLibrary } = await import("./firestore-rest");
+    return listEarlierLibrary(table).catch(() => null);
+  })
+  .client(async (table: MovieCollection): Promise<Row[] | null> => {
+    try {
+      const res = await fetch(`/api/public/library?c=${table}`);
+      const body = (await res.json()) as { rows?: Row[] };
+      return res.ok && Array.isArray(body.rows) ? body.rows : null;
+    } catch {
+      return null;
+    }
+  });
+
+const earlierMemo = new Map<string, { at: number; rows: Promise<Row[] | null> }>();
+function earlierRows(table: MovieCollection): Promise<Row[] | null> {
+  const hit = earlierMemo.get(table);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.rows;
+  const rows = fetchEarlier(table).then((r) => {
+    if (!r) earlierMemo.delete(table); // retry soon after a failed read
+    return r;
+  });
+  earlierMemo.set(table, { at: Date.now(), rows });
+  return rows;
+}
+
+/** Brief per-tab copy so several screens asking at once cost one read of the collection. */
+const currentMemo = new Map<string, { at: number; rows: Promise<Row[]> }>();
+function currentRows(table: MovieCollection): Promise<Row[]> {
+  const hit = currentMemo.get(table);
+  if (hit && Date.now() - hit.at < 45_000) return hit.rows;
+  const rows = readAll(table).catch((e) => {
+    currentMemo.delete(table);
+    throw e;
+  });
+  currentMemo.set(table, { at: Date.now(), rows });
+  return rows;
+}
+
+async function readMovies(table: MovieCollection, filters: Filter[]): Promise<Row[]> {
+  const idFilter = filters.find((f) => f.op === "eq" && f.col === "id" && f.value != null && String(f.value).trim());
+  if (idFilter) {
+    const id = String(idFilter.value);
+    const snap = await getDoc(doc(getDb(), table, id)).catch(() => null);
+    if (snap?.exists()) return applyFilters(mergeLibraryRows([{ ...(snap.data() as Row), id: snap.id }], []), filters);
+    return applyFilters(((await earlierRows(table)) ?? []).filter((r) => String(r.id) === id), filters);
+  }
+  const [current, earlier] = await Promise.allSettled([currentRows(table), earlierRows(table)]);
+  const older = earlier.status === "fulfilled" ? earlier.value : null;
+  if (current.status === "rejected" && !older) throw current.reason;
+  return applyFilters(mergeLibraryRows(current.status === "fulfilled" ? current.value : [], older ?? []), filters);
+}
+
+/** Card orders and developer records share the subscription collection but are never memberships. */
+const onlyMemberships = (rows: Row[], developer: boolean) => rows.filter((r) => membershipRecord(String(r.id), r, developer));
+
+async function readPlain(table: string, filters: Filter[]): Promise<Row[]> {
+  const db = dbFor(table);
+  const idFilter = filters.find((f) => f.op === "eq" && f.col === "id" && f.value != null && String(f.value).trim());
+  if (idFilter) {
+    const snap = await getDoc(doc(db, table, String(idFilter.value)));
+    const rows = snap.exists() ? [{ ...(snap.data() as Row), id: snap.id }] : [];
+    return applyFilters(rows, filters);
+  }
+  const eqFilter = filters.find((f) => f.op === "eq" && f.value !== undefined);
+  if (eqFilter) {
+    const snap = await getDocs(query(collection(db, table), where(eqFilter.col, "==", eqFilter.value)));
+    const rows = snap.docs.map((d) => ({ ...(d.data() as Row), id: d.id }));
+    return applyFilters(rows, filters);
+  }
+  return applyFilters(await readAll(table), filters);
 }
 
 /**
@@ -59,35 +128,16 @@ async function readAll(table: string): Promise<Row[]> {
  * requires a composite index; remaining filters and sorting run in memory.
  */
 async function readMatching(table: string, filters: Filter[]): Promise<Row[]> {
-  if (table === 'api_subscriptions') {
-    const subs = await supaSubs(filters, true);
-    if (subs) {
-      const legacy = await readAll(table).catch(() => [] as Row[]);
-      return applyFilters([...subs.rows, ...legacy], filters);
-    }
+  if (isMovieCollection(table)) return readMovies(table, filters);
+  if (table === SUBS) return onlyMemberships(await readPlain(SUBS, filters), false);
+  if (table === API_SUBS) {
+    const [own, shared] = await Promise.all([
+      readPlain(API_SUBS, filters),
+      readPlain(SUBS, filters).catch(() => [] as Row[]),
+    ]);
+    return [...onlyMemberships(shared, true), ...own];
   }
-  if (table === SUBS) {
-    const subs = await supaSubs(filters);
-    if (subs) return subs.rows;
-  }
-  if (isMovieCollection(table)) {
-    const token = await getFbAuth().currentUser?.getIdToken();
-    const result = await readMovieDatabase({ data: { collection: table, ...(token ? { token } : {}) } });
-    if (result.enabled) return applyFilters(result.rows, filters);
-  }
-  const idFilter = filters.find((f) => f.op === "eq" && f.col === "id" && f.value != null && String(f.value).trim());
-  if (idFilter) {
-    const snap = await getDoc(doc(getDb(), table, String(idFilter.value)));
-    const rows = snap.exists() ? [{ ...(snap.data() as Row), id: snap.id }] : [];
-    return applyFilters(rows, filters);
-  }
-  const eqFilter = filters.find((f) => f.op === "eq" && f.value !== undefined);
-  if (eqFilter) {
-    const snap = await getDocs(query(collection(getDb(), table), where(eqFilter.col, "==", eqFilter.value)));
-    const rows = snap.docs.map((d) => ({ ...(d.data() as Row), id: d.id }));
-    return applyFilters(rows, filters);
-  }
-  return applyFilters(await readAll(table), filters);
+  return readPlain(table, filters);
 }
 
 function compare(a: unknown, b: unknown) {
@@ -191,27 +241,22 @@ class WriteQuery implements PromiseLike<Result<Row[]>> {
 
   private async run(): Promise<Result<Row[]>> {
     try {
-      if (this.table === SUBS) {
-        const subs = await supaSubs(this.filters);
-        if (subs) {
-          const rows = subs.rows.map((row) => ({ ...row, ...this.patch, updated_at: nowIso() }));
-          await saveSubs(subs.token, this.kind === "delete" ? "delete" : "save", rows);
-          return { data: rows, error: null };
-        }
-      }
       if (isMovieCollection(this.table)) {
-        const token = await getFbAuth().currentUser?.getIdToken();
-        const result = await readMovieDatabase({ data: { collection: this.table, ...(token ? { token } : {}) } });
-        if (result.enabled) {
-          if (!token) throw new Error("Please sign in to edit movies.");
-          const rows = applyFilters(result.rows, this.filters).map((row) => ({ ...row, ...this.patch, updated_at: nowIso() }));
-          for (let offset = 0; offset < rows.length; offset += 400) {
-            await writeMovieDatabase({ data: { collection: this.table, token, operation: this.kind === "delete" ? "delete" : "save", rows: rows.slice(offset, offset + 400) } });
-          }
-          return { data: rows, error: null };
+        // The earlier project is read-only: an edit copies the row into the account
+        // project, and a delete leaves a `_removed` marker there that hides it.
+        const db = getDb();
+        const rows = await readMatching(this.table, this.filters);
+        const earlier = this.kind === "delete" ? await earlierRows(this.table) : [];
+        for (const r of rows) {
+          const ref = doc(db, this.table, String(r.id));
+          if (this.kind === "update") await setDoc(ref, { ...r, ...this.patch, updated_at: nowIso() }, { merge: true });
+          else if (earlier && !earlier.some((old) => String(old.id) === String(r.id))) await deleteDoc(ref);
+          else await setDoc(ref, { ...r, _removed: true, updated_at: nowIso() });
         }
+        currentMemo.delete(this.table);
+        return { data: rows.map((r) => ({ ...r, ...this.patch })), error: null };
       }
-      const db = getDb();
+      const db = dbFor(this.table);
       if (this.kind === "update" && this.filters.length === 1 && this.filters[0]?.op === "eq" && this.filters[0].col === "id" && this.filters[0].value != null) {
         const id = String(this.filters[0].value);
         await updateDoc(doc(db, this.table, id), { ...this.patch, updated_at: nowIso() });
@@ -249,28 +294,7 @@ class InsertQuery implements PromiseLike<Result<Row[]>> {
 
   private async run(): Promise<Result<Row[]>> {
     try {
-      if (this.table === SUBS) {
-        const token = await getFbAuth().currentUser?.getIdToken();
-        const status = await readSubscriptionDatabase({ data: {} });
-        if (status.enabled) {
-          const saved = this.rows.map((row) => ({ ...row, id: String(row.id ?? uuid()), created_at: row.created_at ?? nowIso() }));
-          await saveSubs(token, "save", saved);
-          return { data: saved, error: null };
-        }
-      }
-      if (isMovieCollection(this.table)) {
-        const token = await getFbAuth().currentUser?.getIdToken();
-        const saved = this.rows.map((row) => ({ ...row, id: String(row.id ?? uuid()), created_at: row.created_at ?? nowIso() }));
-        const status = await readMovieDatabase({ data: { collection: this.table, ...(token ? { token } : {}) } });
-        if (status.enabled) {
-          if (!token) throw new Error("Please sign in to upload movies.");
-          for (let offset = 0; offset < saved.length; offset += 400) {
-            await writeMovieDatabase({ data: { collection: this.table, token, operation: "save", rows: saved.slice(offset, offset + 400) } });
-          }
-          return { data: saved, error: null };
-        }
-      }
-      const db = getDb();
+      const db = dbFor(this.table);
       const saved: Row[] = [];
       for (const row of this.rows) {
         const id = String(row.id ?? uuid());
@@ -278,6 +302,7 @@ class InsertQuery implements PromiseLike<Result<Row[]>> {
         await setDoc(doc(db, this.table, id), body, { merge: true });
         saved.push(body);
       }
+      if (isMovieCollection(this.table)) currentMemo.delete(this.table);
       return { data: saved, error: null };
     } catch (error) {
       return { data: [], error: error as Error };
@@ -339,8 +364,9 @@ export const fdb = {
  */
 export function watchTable(table: string, onChange: () => void) {
   if (typeof window === "undefined") return () => {};
-  if (isMovieCollection(table) || table === SUBS) {
-    const timer = window.setInterval(onChange, 30000);
+  // Whole-collection listeners on these would cost a full read per visitor.
+  if (isMovieCollection(table) || isLibraryOnlyCollection(table) || table === SUBS) {
+    const timer = window.setInterval(onChange, isLibraryOnlyCollection(table) ? 120_000 : 30_000);
     return () => window.clearInterval(timer);
   }
   try {
@@ -358,25 +384,12 @@ export function watchTable(table: string, onChange: () => void) {
 
 /** Deletes every document in a collection, 400 at a time. Returns the count. */
 export async function purgeTable(table: string) {
-  if (table === SUBS) {
-    const subs = await supaSubs();
-    if (subs) {
-      await saveSubs(subs.token, "delete", subs.rows);
-      return subs.rows.length;
-    }
-  }
   if (isMovieCollection(table)) {
-    const token = await getFbAuth().currentUser?.getIdToken();
-    const result = await readMovieDatabase({ data: { collection: table, ...(token ? { token } : {}) } });
-    if (result.enabled) {
-      if (!token) throw new Error("Please sign in to delete movies.");
-      for (let offset = 0; offset < result.rows.length; offset += 400) {
-        await writeMovieDatabase({ data: { collection: table, token, operation: "delete", rows: result.rows.slice(offset, offset + 400) } });
-      }
-      return result.rows.length;
-    }
+    const { data, error } = await new WriteQuery(table, "delete");
+    if (error) throw error;
+    return data.length;
   }
-  const db = getDb();
+  const db = dbFor(table);
   let removed = 0;
   for (;;) {
     const snap = await getDocs(collection(db, table));

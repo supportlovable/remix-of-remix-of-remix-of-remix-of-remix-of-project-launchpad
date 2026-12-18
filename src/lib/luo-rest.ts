@@ -4,11 +4,7 @@
  * SSR / server routes (link-preview metadata, sitemap) use this instead.
  * Every failure resolves to an empty result — metadata must never break a page.
  */
-import { firebaseConfig } from "./firebase";
-import { migratedMovieRows } from "./database.functions";
-import { firestoreFields } from "./database-rules";
-
-const BASE = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents`;
+import { firestoreFields, listCollection } from "./firestore-rest";
 
 export type LuoPublicTitle = {
   id: string;
@@ -78,97 +74,39 @@ function mapDoc(doc: { name?: string; fields?: Record<string, RestValue>; update
 
 let lastGoodTitles: LuoPublicTitle[] = [];
 
-/** All published Luo/Luganda titles (paged through the REST cursor). */
+const fromRow = (row: Record<string, unknown>) =>
+  mapDoc({ name: String(row["id"]), fields: firestoreFields(row) as Record<string, RestValue> });
+
+/** All published uploaded titles, from the account project and the earlier one together. */
 export async function restListTitles(): Promise<LuoPublicTitle[]> {
-  const migrated = await migratedMovieRows("media");
-  if (migrated) return migrated.map((row) => mapDoc({ name: String(row["id"]), fields: firestoreFields(row) }))
-    .filter((entry) => entry.published).map((entry) => entry.item);
-  const out: LuoPublicTitle[] = [];
-  let pageToken = "";
-  let ok = false;
   try {
-    for (let page = 0; page < 20; page++) {
-      const url = `${BASE}/media?key=${firebaseConfig.apiKey}&pageSize=300${
-        pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""
-      }`;
-      const res = await fetch(url);
-      if (!res.ok) break;
-      ok = true;
-      const json = (await res.json()) as {
-        documents?: Parameters<typeof mapDoc>[0][];
-        nextPageToken?: string;
-      };
-      for (const doc of json.documents ?? []) {
-        const { item, published } = mapDoc(doc);
-        if (published && item.id) out.push(item);
-      }
-      if (!json.nextPageToken) break;
-      pageToken = json.nextPageToken;
-    }
+    const out = (await listCollection("media")).map(fromRow)
+      .filter((entry) => entry.published && entry.item.id).map((entry) => entry.item);
+    if (out.length) lastGoodTitles = out;
+    return out.length ? out : lastGoodTitles;
   } catch {
-    /* metadata is best-effort */
+    return lastGoodTitles; // metadata is best-effort
   }
-  if (ok && out.length) lastGoodTitles = out;
-  return out.length ? out : lastGoodTitles;
 }
 
 /** A single title, for link-preview metadata. */
 export async function restGetTitle(id: string): Promise<LuoPublicTitle | null> {
-  const migrated = await migratedMovieRows("media");
-  if (migrated) {
-    const row = migrated.find((item) => item["id"] === id);
-    return row ? mapDoc({ name: id, fields: firestoreFields(row) }).item : null;
-  }
   try {
-    const res = await fetch(`${BASE}/media/${encodeURIComponent(id)}?key=${firebaseConfig.apiKey}`);
-    if (!res.ok) return null;
-    const doc = (await res.json()) as Parameters<typeof mapDoc>[0];
-    const { item } = mapDoc(doc);
-    return item.id ? item : null;
+    const row = (await listCollection("media")).find((item) => item["id"] === id);
+    return row ? fromRow(row).item : null;
   } catch {
     return null;
   }
 }
 
-/** Episodes for an uploaded Luo/Teso/Luganda series over Firestore REST. */
+/** Episodes for an uploaded Luo/Teso/Luganda series. */
 export async function restListEpisodes(titleId: string): Promise<LuoRestEpisode[]> {
-  const queryField = async (fieldPath: string) => {
-    const res = await fetch(`${BASE}:runQuery?key=${firebaseConfig.apiKey}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        structuredQuery: {
-          from: [{ collectionId: "episodes" }],
-          where: { fieldFilter: { field: { fieldPath }, op: "EQUAL", value: { stringValue: titleId } } },
-        },
-      }),
-    });
-    if (!res.ok) return [];
-    const rows = (await res.json()) as { document?: { fields?: Record<string, RestValue> }; error?: unknown }[];
-    if (!Array.isArray(rows) || rows.some((r) => r.error)) return [];
-    return rows.map((r) => r.document?.fields).filter(Boolean) as Record<string, RestValue>[];
-  };
   try {
-    const migrated = await migratedMovieRows("episodes");
-    if (migrated) return migrated.filter((row) => row["title_id"] === titleId || row["media_id"] === titleId)
+    return (await listCollection("episodes"))
+      .filter((row) => row["title_id"] === titleId || row["media_id"] === titleId)
       .map((row) => ({ season: Number(row["season"]) || 1, episode: Number(row["episode"] ?? row["episode_number"]) || 1,
         title: str(row["name"]) ?? str(row["title"]), url: imageUrl(row["video_url"]) ?? imageUrl(row["url"]) ?? "" }))
       .filter((row) => !!row.url).sort((a, b) => a.season - b.season || a.episode - b.episode);
-    let docs = await queryField("title_id");
-    if (!docs.length) docs = await queryField("media_id");
-    return docs
-      .map((f) => {
-        const url = imageUrl(val(f['video_url'])) ?? imageUrl(val(f['url']));
-        if (!url) return null;
-        return {
-          season: Number(val(f['season'])) || 1,
-          episode: Number(val(f['episode']) ?? val(f['episode_number'])) || 1,
-          title: str(val(f['name'])) ?? str(val(f['title'])),
-          url,
-        };
-      })
-      .filter((e): e is LuoRestEpisode => !!e)
-      .sort((a, b) => a.season - b.season || a.episode - b.episode);
   } catch {
     return [];
   }

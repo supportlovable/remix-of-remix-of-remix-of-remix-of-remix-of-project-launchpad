@@ -3,24 +3,11 @@ import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 import { getStorage, type FirebaseStorage } from "firebase/storage";
 
-/** Web config is public by design — safe to keep in client code. */
-export const firebaseConfig = {
-  apiKey: "AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0",
-  authDomain: "luo-film-2026.firebaseapp.com",
-  projectId: "luo-film-2026",
-  storageBucket: "luo-film-2026.firebasestorage.app",
-  messagingSenderId: "119968590647",
-  appId: "1:119968590647:web:a0fa449f73d06f285888b2",
-  measurementId: "G-33C3LZDH92",
-};
+import { ACCOUNT_FIREBASE, ACCOUNT_GOOGLE_CLIENT_ID, LIBRARY_FIREBASE } from "./firebase-projects";
 
-/**
- * OAuth web client ID used by Google One Tap (Firebase Console → Authentication
- * → Google → Web SDK configuration). Public value, safe in client code.
- */
-export const GOOGLE_CLIENT_ID: string =
-  "119968590647-57uhsuqkcv2lv6l9dm6vd0i5tsk0vvjd.apps.googleusercontent.com";
-
+/** The account project: sign-in, new uploads, subscriptions and everything else. */
+export const firebaseConfig = ACCOUNT_FIREBASE;
+export const GOOGLE_CLIENT_ID: string = ACCOUNT_GOOGLE_CLIENT_ID;
 
 let _app: FirebaseApp | undefined;
 
@@ -31,6 +18,13 @@ export function firebaseApp(): FirebaseApp {
 
 /** Always use these getters — never Proxy wrappers — with doc()/collection()/ref(). */
 export const getDb = (): Firestore => getFirestore(firebaseApp());
+
+let _library: FirebaseApp | undefined;
+/** The earlier project, never signed in to: activity log and the movies uploaded before the move. */
+export const getLibraryDb = (): Firestore => {
+  if (!_library) _library = getApps().find((a) => a.name === "library") ?? initializeApp(LIBRARY_FIREBASE, "library");
+  return getFirestore(_library);
+};
 export const getFbAuth = (): Auth => getAuth(firebaseApp());
 export const getFbStorage = (): FirebaseStorage => getStorage(firebaseApp());
 

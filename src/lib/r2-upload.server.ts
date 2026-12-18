@@ -1,4 +1,5 @@
 // Server-only (this .server.ts file is never bundled for the browser).
+import { ACCOUNT_FIREBASE } from "./firebase-projects";
 const UPLOAD_TOKEN = "*";
 export const UPLOAD_BACKEND = "https://moviemax-upload.nexusplatformafrica.workers.dev";
 
@@ -36,7 +37,8 @@ export async function verifyUploader(request: Request): Promise<Uploader | null>
     const claims = JSON.parse(new TextDecoder().decode(decode(encodedClaims))) as {
       aud?: string; iss?: string; sub?: string; exp?: number; iat?: number; email?: string; email_verified?: boolean;
     };
-    const project = "luo-film-2026";
+    // Sign-in belongs to the account project; tokens from any other project are refused.
+    const project = ACCOUNT_FIREBASE.projectId;
     const now = Math.floor(Date.now() / 1000);
     if (header.alg !== "RS256" || !header.kid || claims.aud !== project ||
         claims.iss !== `https://securetoken.google.com/${project}` || !claims.sub ||

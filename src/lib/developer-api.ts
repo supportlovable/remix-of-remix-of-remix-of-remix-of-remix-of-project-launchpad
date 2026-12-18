@@ -9,6 +9,7 @@
  * counts are batched and flushed with atomic Firestore increments.
  */
 import { fromFirestoreFields } from "./firestore-rest";
+import { ACCOUNT_DOCS, ACCOUNT_KEY, ACCOUNT_REST } from "./firebase-projects";
 import {
   activeDevPlan,
   devPlan,
@@ -20,10 +21,9 @@ import {
   type DevSubscription,
 } from "./developer-plans";
 
-const PROJECT = "luo-film-2026";
-const KEY = "AIzaSyBTSFk7GSITIHQ9WxSdi1BoVvcr4FXuZe0";
-const DB = `projects/${PROJECT}/databases/(default)/documents`;
-const BASE = `https://firestore.googleapis.com/v1/${DB}`;
+const KEY = ACCOUNT_KEY;
+const DB = ACCOUNT_DOCS;
+const BASE = ACCOUNT_REST;
 
 /* ---------------- Firestore REST helpers ---------------- */
 
@@ -132,15 +132,13 @@ async function lookupKey(hash: string): Promise<KeyDoc | null | undefined> {
   const hit = keyCache.get(hash);
   if (hit && Date.now() - hit.at < KEY_TTL) return hit.doc;
   try {
-    const { databaseClient, subscriptionsEnabled } = await import('./database.server');
-    if (subscriptionsEnabled()) {
-      const { developerRecordIds } = await import('./developer-company');
-      const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('user_id,data').eq('id', developerRecordIds.key(hash)).maybeSingle();
-      if (!error && data) {
-        const doc = { user_id: data.user_id, revoked: data.data?.['revoked'] === true, name: String(data.data?.['name'] ?? ''), modern: true };
-        keyCache.set(hash, { at: Date.now(), doc });
-        return doc;
-      }
+    const { getRecord } = await import('./record-store.server');
+    const { developerRecordIds } = await import('./developer-company');
+    const data = await getRecord(developerRecordIds.key(hash));
+    if (data) {
+      const doc = { user_id: data.user_id, revoked: data.data['revoked'] === true, name: String(data.data['name'] ?? ''), modern: true };
+      keyCache.set(hash, { at: Date.now(), doc });
+      return doc;
     }
   } catch {
     // A legacy key may still be checked below.
@@ -159,19 +157,17 @@ export async function userSubscriptions(uid: string, fresh = false): Promise<Dev
   const hit = subCache.get(uid);
   if (!fresh && hit && Date.now() - hit.at < SUB_TTL) return hit.subs;
   try {
-    const { databaseClient, subscriptionsEnabled } = await import('./database.server');
-    let saved: DevSubscription[] = [];
-    if (subscriptionsEnabled()) {
-      try {
-        const { membershipRecord } = await import('./card-subscription');
-        const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('id,data').eq('user_id', uid);
-        if (!error) saved = (data ?? []).filter(row => membershipRecord(row.id, row.data as Record<string, unknown>, true)).map(row => row.data as DevSubscription);
-      } catch {
-        // Existing signed keys can use their embedded expiry below.
-      }
+    let saved: DevSubscription[] | null = null;
+    try {
+      const { membershipRecord } = await import('./card-subscription');
+      const { userRecords } = await import('./record-store.server');
+      saved = (await userRecords(uid)).filter(row => membershipRecord(row.id, row.data, true)).map(row => row.data as unknown as DevSubscription);
+    } catch {
+      // Existing signed keys can use their embedded expiry below.
     }
     const legacy = await fsWhere('api_subscriptions', 'user_id', uid).catch(() => null);
-    if (!legacy && !saved.length) return hit?.subs;
+    if (!legacy && !saved) return hit?.subs;
+    saved ??= [];
     const subs = [...saved, ...(legacy ?? []) as unknown as DevSubscription[]];
     subCache.set(uid, { at: Date.now(), subs });
     return subs;
@@ -204,11 +200,10 @@ async function usageFor(hash: string, uid: string, modern: boolean): Promise<Usa
   if (Date.now() - u.remoteAt > REMOTE_TTL) {
     try {
       if (modern) {
-        const { databaseClient } = await import('./database.server');
+        const { getRecord } = await import('./record-store.server');
         const { developerRecordIds } = await import('./developer-company');
-        const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('data').eq('id', developerRecordIds.usage(hash, month)).maybeSingle();
-        if (error) throw error;
-        u.remote = Number(data?.data?.['count'] ?? 0) || 0;
+        const data = await getRecord(developerRecordIds.usage(hash, month));
+        u.remote = Number(data?.data['count'] ?? 0) || 0;
       } else {
         const d = await fsGet(`api_usage/${hash}_${month}`);
         u.remote = Number(d?.["count"] ?? 0) || 0;
@@ -229,16 +224,14 @@ async function flush(hash: string, u: Usage, force = false) {
   u.lastFlush = Date.now();
   try {
     if (u.modern) {
-      const { databaseClient } = await import('./database.server');
       const { developerRecordIds } = await import('./developer-company');
-      const id = developerRecordIds.usage(hash, u.month);
-      const db = databaseClient(true);
-      const { data, error } = await db.from('firebase_subscriptions').select('data').eq('id', id).maybeSingle();
-      if (error) throw error;
-      const count = (Number(data?.data?.['count'] ?? 0) || 0) + n;
-      const { error: writeError } = await db.from('firebase_subscriptions').upsert({ id, user_id: u.uid, data: { key_hash: hash, user_id: u.uid, month: u.month, count, updated_at: new Date().toISOString() } });
-      if (writeError) throw writeError;
-      u.remote = count;
+      await fsIncrement(`luo_subscriptions/${developerRecordIds.usage(hash, u.month)}`, n, {
+        key_hash: hash,
+        user_id: u.uid,
+        month: u.month,
+        updated_at: new Date().toISOString(),
+      });
+      u.remote += n;
     } else {
       await fsIncrement(`api_usage/${hash}_${u.month}`, n, {
         key_hash: hash,
@@ -324,11 +317,10 @@ export async function usageCount(hash: string, modern = true): Promise<number> {
   if (u && u.month === monthKey()) await flush(hash, u, true);
   try {
     if (modern) {
-      const { databaseClient } = await import('./database.server');
+      const { getRecord } = await import('./record-store.server');
       const { developerRecordIds } = await import('./developer-company');
-      const { data, error } = await databaseClient(true).from('firebase_subscriptions').select('data').eq('id', developerRecordIds.usage(hash, monthKey())).maybeSingle();
-      if (error) throw error;
-      return (Number(data?.data?.['count'] ?? 0) || 0) + (u?.pending ?? 0);
+      const data = await getRecord(developerRecordIds.usage(hash, monthKey()));
+      return (Number(data?.data['count'] ?? 0) || 0) + (u?.pending ?? 0);
     }
     const d = await fsGet(`api_usage/${hash}_${monthKey()}`);
     return Number(d?.["count"] ?? 0) || 0;

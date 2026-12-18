@@ -4,17 +4,16 @@ vi.mock('@/lib/r2-upload.server', () => ({ verifyUploader: mocks.verify }));
 vi.mock('@/lib/geo.server', () => ({ usdRates: async () => ({ UGX: 3700, USD: 1 }) }));
 vi.mock('@/lib/developer-api', () => ({ fsGet: mocks.legacy }));
 vi.mock('@/lib/whop.server', () => ({ whopPaymentState: mocks.state }));
-vi.mock('@/lib/database.server', () => ({ subscriptionsEnabled: () => true, databaseClient: () => ({ from: () => {
-  const q = { select: () => q, eq: () => q, maybeSingle: mocks.one, upsert: mocks.upsert, update: (value: unknown) => { mocks.update(value); return q; }, then: (resolve: (v: unknown) => unknown) => Promise.resolve(mocks.list()).then(resolve) };
-  return q;
-} }) }));
+vi.mock('@/lib/record-store.server', () => ({ getRecord: mocks.one, putRecord: mocks.upsert, userRecords: mocks.list }));
 import { saveBuyerCardOrder, completeBuyerCardOrder } from '@/lib/card-orders.server';
 const order = { id: 'tx123', user_id: 'buyer', method: 'card', status: 'pending', amount: 1, base_amount: 1, currency: 'UGX', tier: 'vip', plan_id: 'monthly', plan_name: 'Monthly', duration_days: 3650, device_limit: 100 };
-describe('original database card payments', () => {
+const stored = { id: 'card-order:tx123', user_id: 'buyer', data: order };
+const puts = () => mocks.upsert.mock.calls as [string, string, typeof order & { status?: string }, { insertOnly?: boolean }?][];
+describe('card payments kept in the account Firebase', () => {
   beforeEach(() => {
     vi.clearAllMocks(); mocks.verify.mockResolvedValue({ uid: 'buyer' });
     mocks.legacy.mockRejectedValue(new Error('firestore 429'));
-    mocks.upsert.mockResolvedValue({ error: null }); mocks.list.mockReturnValue({ data: [], error: null });
+    mocks.upsert.mockResolvedValue(true); mocks.list.mockResolvedValue([]);
     mocks.state.mockResolvedValue({ state: 'paid', paymentId: 'pay123' });
   });
   it('rejects an unsigned buyer before reading or saving an order', async () => {
@@ -22,30 +21,45 @@ describe('original database card payments', () => {
     await expect(saveBuyerCardOrder('invalid', order)).rejects.toThrow('sign in');
     expect(mocks.one).not.toHaveBeenCalled(); expect(mocks.upsert).not.toHaveBeenCalled();
   });
-  it('keeps card checkout available during Firestore 429 and replaces buyer-supplied price and access with the monthly plan', async () => {
-    mocks.one.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { user_id: 'buyer', data: order }, error: null });
+  it('replaces buyer-supplied price and access with the monthly plan, and never overwrites a saved order', async () => {
+    mocks.one.mockResolvedValueOnce(null).mockResolvedValueOnce(stored);
     await saveBuyerCardOrder('signed', order);
-    const saved = mocks.upsert.mock.calls[0]?.[0] as { id: string; data: typeof order } | undefined;
-    expect(saved?.id).toBe('card-order:tx123');
-    expect(saved?.data.amount).toBe(15000);
-    expect(saved?.data.duration_days).toBe(30);
-    expect(saved?.data.device_limit).toBe(4);
+    const [id, owner, data, options] = puts()[0]!;
+    expect(id).toBe('card-order:tx123');
+    expect(owner).toBe('buyer');
+    expect(data.amount).toBe(15000);
+    expect(data.duration_days).toBe(30);
+    expect(data.device_limit).toBe(4);
+    expect(options?.insertOnly).toBe(true);
+  });
+  it('refuses an order that belongs to another account', async () => {
+    mocks.one.mockResolvedValue({ ...stored, user_id: 'someone-else' });
+    await expect(completeBuyerCardOrder('signed', 'tx123')).rejects.toThrow('not found');
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
   it('never grants membership while the provider payment is pending', async () => {
-    mocks.one.mockResolvedValue({ data: { user_id: 'buyer', data: order }, error: null });
+    mocks.one.mockResolvedValue(stored);
     mocks.state.mockResolvedValue({ state: 'pending', paymentId: null });
     await expect(completeBuyerCardOrder('signed', 'tx123')).rejects.toThrow('not been confirmed');
-    expect(mocks.upsert).not.toHaveBeenCalled(); expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
   it('does not mark payment completed when membership activation fails', async () => {
-    mocks.one.mockResolvedValueOnce({ data: { user_id: 'buyer', data: order }, error: null }).mockResolvedValueOnce({ data: null, error: null });
-    mocks.upsert.mockResolvedValue({ error: { message: 'unavailable' } });
+    mocks.one.mockResolvedValueOnce(stored).mockResolvedValueOnce(null);
+    mocks.upsert.mockRejectedValue(new Error('unavailable'));
     await expect(completeBuyerCardOrder('signed', 'tx123')).rejects.toThrow('activate');
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(puts()).toHaveLength(1);
+    expect(puts()[0]![0]).toBe('card-subscription:tx123');
+  });
+  it('activates the membership once, then marks the order completed', async () => {
+    mocks.one.mockResolvedValueOnce(stored).mockResolvedValueOnce(null);
+    await completeBuyerCardOrder('signed', 'tx123');
+    expect(puts().map((c) => c[0])).toEqual(['card-subscription:tx123', 'card-order:tx123']);
+    expect(puts()[0]![3]?.insertOnly).toBe(true);
+    expect(puts()[1]![2].status).toBe('completed');
   });
   it('does not extend a membership twice when confirmation retries', async () => {
-    mocks.one.mockResolvedValueOnce({ data: { user_id: 'buyer', data: order }, error: null }).mockResolvedValueOnce({ data: { id: 'card-subscription:tx123' }, error: null });
+    mocks.one.mockResolvedValueOnce(stored).mockResolvedValueOnce({ id: 'card-subscription:tx123', user_id: 'buyer', data: {} });
     await completeBuyerCardOrder('signed', 'tx123');
-    expect(mocks.upsert).not.toHaveBeenCalled(); expect(mocks.update).toHaveBeenCalledOnce();
+    expect(puts().map((c) => c[0])).toEqual(['card-order:tx123']);
   });
 });
