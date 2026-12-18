@@ -61,7 +61,9 @@ type StaticPath =
   | "/downloads"
   | "/plans"
   | "/tutorial"
-  | "/developer";
+  | "/developer"
+  | "/privacy"
+  | "/terms";
 
 type FooterLink =
   | { label: string; to: StaticPath }
@@ -242,6 +244,12 @@ export function SiteFooter() {
         <div className="mt-10 flex flex-col gap-3 border-t border-border/60 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} MOVIE MAX · movie-max.site</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link to="/privacy" className="font-semibold transition-colors hover:text-foreground">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="font-semibold transition-colors hover:text-foreground">
+              Terms of Service
+            </Link>
             <a
               href="https://x.com/moviemaxsite"
               target="_blank"

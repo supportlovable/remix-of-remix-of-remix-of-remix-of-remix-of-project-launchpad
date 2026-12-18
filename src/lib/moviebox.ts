@@ -255,6 +255,10 @@ function webHeaders(referer = WEB_REFERER): Record<string, string> {
   return headers;
 }
 
+/** Catalog calls skip a failing relay until this time. */
+let relayDownUntil = 0;
+const RELAY_DOWN_MS = 5 * 60_000;
+
 async function webRaw(
   method: "GET" | "POST",
   path: string,
@@ -269,13 +273,27 @@ async function webRaw(
     headers: webHeaders(referer),
     body: payload === undefined ? null : JSON.stringify(payload),
   };
-  const relay = isBrowser ? "" : relayOverride ?? await getMovieRelay();
-  const res =
-    relay
-      ? await fetch(relayRequestUrl(relay, target), init)
-      : !isBrowser && isWorkerd()
-        ? await socketFetch(target, init).catch(() => socketFetch(target, init))
-        : await fetch(target, init);
+  const direct = () =>
+    !isBrowser && isWorkerd()
+      ? socketFetch(target, init).catch(() => socketFetch(target, init))
+      : fetch(target, init);
+  const saved = isBrowser || relayOverride ? "" : await getMovieRelay();
+  // A relay that is itself down (quota used up, host gone) must not take the
+  // catalog down with it: skip it for a while and ask MovieBox directly.
+  const relay = relayOverride ?? (saved && Date.now() >= relayDownUntil ? saved : "");
+  let res: Response;
+  if (!relay) res = await direct();
+  else {
+    const viaRelay = await fetch(relayRequestUrl(relay, target), init).catch(() => null);
+    if (viaRelay?.ok || relayOverride) {
+      if (!viaRelay) throw new Error("web relay unreachable");
+      res = viaRelay;
+    } else {
+      await viaRelay?.body?.cancel().catch(() => undefined);
+      res = await direct();
+      if (res.ok) relayDownUntil = Date.now() + RELAY_DOWN_MS;
+    }
+  }
   const xUser = res.headers.get("x-user");
   if (xUser) {
     try {

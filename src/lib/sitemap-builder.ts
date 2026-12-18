@@ -156,6 +156,8 @@ export async function buildSitemap(name: string): Promise<string> {
         { path: "/luganda", changefreq: "hourly", priority: "0.9" },
         { path: "/tutorial", changefreq: "monthly", priority: "0.6" },
         { path: "/plans", changefreq: "daily", priority: "0.8" },
+        { path: "/privacy", changefreq: "monthly", priority: "0.3" },
+        { path: "/terms", changefreq: "monthly", priority: "0.3" },
         { path: "/music", changefreq: "hourly", priority: "0.9" },
         { path: "/channels", changefreq: "daily", priority: "0.8" },
         { path: "/search", changefreq: "daily", priority: "0.6" },

@@ -1,8 +1,10 @@
 # Tasks
 
 ## Current payment switch
-- [ ] Switch new Uganda mobile money payments to Relworx and remove pawaPay checkout dependency; verify routing tests and the payment window.
-- [ ] Repair card checkout and saved-session confirmation; verify the live checkout without charging.
+- [x] Switch new Uganda mobile money payments to Relworx in the site.
+- [ ] Relworx payments: the live Railway service still accepts only the old Firebase sign-in (answers "Sign in again" to movie-max-2027 accounts). Waits on the owner redeploying `railway-relworx/function.ts` on Railway.
+- [ ] Movie relay: the Netlify relay answers "usage exceeded". Catalog now loads without it; play/download on the published site waits on a new relay address from the owner (different Netlify account or Deno Deploy).
+- [ ] Google branding: `/privacy` and `/terms` exist; home-page ownership waits on the owner verifying movie-max.site in Google Search Console.
 - [ ] Confirm real mobile money and card payment completion (requires buyer approval; no real charge during checks).
 
 - [x] Optimize the Netlify movie relay for immediate streaming, preserve exact MovieBox headers/Range behavior, and package a fresh deployable ZIP.

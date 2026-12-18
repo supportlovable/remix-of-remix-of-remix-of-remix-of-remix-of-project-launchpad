@@ -22,6 +22,7 @@ import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as LiveTvRouteImport } from './routes/live-tv'
 import { Route as MusicRouteImport } from './routes/music'
 import { Route as PlansRouteImport } from './routes/plans'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SitemapAnimationsDotxmlRouteImport } from './routes/sitemap-animations[.]xml'
@@ -36,6 +37,7 @@ import { Route as SitemapSeriesDotxmlRouteImport } from './routes/sitemap-series
 import { Route as SitemapVideosDotxmlRouteImport } from './routes/sitemap-videos[.]xml'
 import { Route as SitemapVjDotxmlRouteImport } from './routes/sitemap-vj[.]xml'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TutorialRouteImport } from './routes/tutorial'
 import { Route as DotwellKnownAppleDeveloperMerchantidDomainAssociationRouteImport } from './routes/[.]well-known/apple-developer-merchantid-domain-association'
 import { Route as ApiDocChatRouteImport } from './routes/api/doc-chat'
@@ -137,6 +139,11 @@ const PlansRoute = PlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -206,6 +213,11 @@ const SitemapVjDotxmlRoute = SitemapVjDotxmlRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TutorialRoute = TutorialRouteImport.update({
@@ -401,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/live-tv': typeof LiveTvRoute
   '/music': typeof MusicRoute
   '/plans': typeof PlansRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/sitemap-animations.xml': typeof SitemapAnimationsDotxmlRoute
@@ -415,6 +428,7 @@ export interface FileRoutesByFullPath {
   '/sitemap-videos.xml': typeof SitemapVideosDotxmlRoute
   '/sitemap-vj.xml': typeof SitemapVjDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/tutorial': typeof TutorialRoute
   '/.well-known/apple-developer-merchantid-domain-association': typeof DotwellKnownAppleDeveloperMerchantidDomainAssociationRoute
   '/api/doc-chat': typeof ApiDocChatRoute
@@ -464,6 +478,7 @@ export interface FileRoutesByTo {
   '/live-tv': typeof LiveTvRoute
   '/music': typeof MusicRoute
   '/plans': typeof PlansRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/sitemap-animations.xml': typeof SitemapAnimationsDotxmlRoute
@@ -478,6 +493,7 @@ export interface FileRoutesByTo {
   '/sitemap-videos.xml': typeof SitemapVideosDotxmlRoute
   '/sitemap-vj.xml': typeof SitemapVjDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/tutorial': typeof TutorialRoute
   '/.well-known/apple-developer-merchantid-domain-association': typeof DotwellKnownAppleDeveloperMerchantidDomainAssociationRoute
   '/api/doc-chat': typeof ApiDocChatRoute
@@ -529,6 +545,7 @@ export interface FileRoutesById {
   '/live-tv': typeof LiveTvRoute
   '/music': typeof MusicRoute
   '/plans': typeof PlansRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/sitemap-animations.xml': typeof SitemapAnimationsDotxmlRoute
@@ -543,6 +560,7 @@ export interface FileRoutesById {
   '/sitemap-videos.xml': typeof SitemapVideosDotxmlRoute
   '/sitemap-vj.xml': typeof SitemapVjDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/tutorial': typeof TutorialRoute
   '/.well-known/apple-developer-merchantid-domain-association': typeof DotwellKnownAppleDeveloperMerchantidDomainAssociationRoute
   '/api/doc-chat': typeof ApiDocChatRoute
@@ -595,6 +613,7 @@ export interface FileRouteTypes {
     | '/live-tv'
     | '/music'
     | '/plans'
+    | '/privacy'
     | '/profile'
     | '/search'
     | '/sitemap-animations.xml'
@@ -609,6 +628,7 @@ export interface FileRouteTypes {
     | '/sitemap-videos.xml'
     | '/sitemap-vj.xml'
     | '/sitemap.xml'
+    | '/terms'
     | '/tutorial'
     | '/.well-known/apple-developer-merchantid-domain-association'
     | '/api/doc-chat'
@@ -658,6 +678,7 @@ export interface FileRouteTypes {
     | '/live-tv'
     | '/music'
     | '/plans'
+    | '/privacy'
     | '/profile'
     | '/search'
     | '/sitemap-animations.xml'
@@ -672,6 +693,7 @@ export interface FileRouteTypes {
     | '/sitemap-videos.xml'
     | '/sitemap-vj.xml'
     | '/sitemap.xml'
+    | '/terms'
     | '/tutorial'
     | '/.well-known/apple-developer-merchantid-domain-association'
     | '/api/doc-chat'
@@ -722,6 +744,7 @@ export interface FileRouteTypes {
     | '/live-tv'
     | '/music'
     | '/plans'
+    | '/privacy'
     | '/profile'
     | '/search'
     | '/sitemap-animations.xml'
@@ -736,6 +759,7 @@ export interface FileRouteTypes {
     | '/sitemap-videos.xml'
     | '/sitemap-vj.xml'
     | '/sitemap.xml'
+    | '/terms'
     | '/tutorial'
     | '/.well-known/apple-developer-merchantid-domain-association'
     | '/api/doc-chat'
@@ -787,6 +811,7 @@ export interface RootRouteChildren {
   LiveTvRoute: typeof LiveTvRoute
   MusicRoute: typeof MusicRoute
   PlansRoute: typeof PlansRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   SearchRoute: typeof SearchRoute
   SitemapAnimationsDotxmlRoute: typeof SitemapAnimationsDotxmlRoute
@@ -801,6 +826,7 @@ export interface RootRouteChildren {
   SitemapVideosDotxmlRoute: typeof SitemapVideosDotxmlRoute
   SitemapVjDotxmlRoute: typeof SitemapVjDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
   TutorialRoute: typeof TutorialRoute
   DotwellKnownAppleDeveloperMerchantidDomainAssociationRoute: typeof DotwellKnownAppleDeveloperMerchantidDomainAssociationRoute
   ApiDocChatRoute: typeof ApiDocChatRoute
@@ -929,6 +955,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlansRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -1025,6 +1058,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tutorial': {
@@ -1301,6 +1341,7 @@ const rootRouteChildren: RootRouteChildren = {
   LiveTvRoute: LiveTvRoute,
   MusicRoute: MusicRoute,
   PlansRoute: PlansRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   SearchRoute: SearchRoute,
   SitemapAnimationsDotxmlRoute: SitemapAnimationsDotxmlRoute,
@@ -1315,6 +1356,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapVideosDotxmlRoute: SitemapVideosDotxmlRoute,
   SitemapVjDotxmlRoute: SitemapVjDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
   TutorialRoute: TutorialRoute,
   DotwellKnownAppleDeveloperMerchantidDomainAssociationRoute:
     DotwellKnownAppleDeveloperMerchantidDomainAssociationRoute,
