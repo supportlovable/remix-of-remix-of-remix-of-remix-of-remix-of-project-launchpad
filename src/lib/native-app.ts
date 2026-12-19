@@ -41,9 +41,15 @@ export function isNativeApp() {
   return /MovieMaxApp\//.test(navigator.userAgent) || !!bridge();
 }
 
+/** Movie max TV (Android TV / Google TV): the normal big-screen site, driven by a remote, without app promotions. */
+export function isTvApp() {
+  if (typeof navigator === "undefined") return false;
+  return /MovieMaxTV\//.test(navigator.userAgent);
+}
+
 export function isAndroidBrowser() {
   if (typeof navigator === "undefined") return false;
-  return /Android/i.test(navigator.userAgent) && !isNativeApp();
+  return /Android/i.test(navigator.userAgent) && !isNativeApp() && !isTvApp();
 }
 
 /** Hand a same-origin download URL to the app's download manager. Returns false outside the app. */

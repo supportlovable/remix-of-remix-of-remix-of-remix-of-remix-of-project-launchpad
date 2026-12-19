@@ -14,7 +14,7 @@ import java.io.FileNotFoundException;
 /** Hands a downloaded app update to Android's installer. */
 public class ApkProvider extends ContentProvider {
     static Uri uriFor(File f) {
-        return Uri.parse("content://com.moviemax.app.apk/" + f.getName());
+        return Uri.parse("content://" + BuildConfig.APPLICATION_ID + ".apk/" + f.getName());
     }
 
     private File file(Uri uri) throws FileNotFoundException {

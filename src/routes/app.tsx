@@ -9,16 +9,23 @@ import { SiteFooter } from "@/components/youku/SiteFooter";
 export const Route = createFileRoute("/app")({
   head: () => ({
     meta: [
-      { title: "Download the MOVIE MAX App — Android & Windows" },
-      { name: "description", content: "Preview and download the official MOVIE MAX apps for Android and Windows with real step-by-step installation screenshots." },
+      { title: "Download the MOVIE MAX App — Android, Android TV & Windows" },
+      { name: "description", content: "Download the official MOVIE MAX apps for Android phones, Android TV and Windows, with step-by-step installation help." },
       { property: "og:title", content: "Download the MOVIE MAX App" },
-      { property: "og:description", content: "Android and Windows apps with real device previews and step-by-step install screenshots." },
+      { property: "og:description", content: "Android, Android TV and Windows apps with device previews and step-by-step install help." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AppPage,
 });
+
+const TV_APK = "/downloads/MovieMax-AndroidTV.apk";
+const TV_STEPS = [
+  "On your TV, install the free \"Downloader\" app from the Google Play Store.",
+  "Open Downloader and type this site's address followed by /downloads/MovieMax-AndroidTV.apk, then press Go.",
+  "Choose Install. If the TV asks, allow Downloader to install unknown apps, then open Movie max from your apps row.",
+];
 
 function StepNo({ n }: { n: number }) {
   return <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-black text-primary-foreground">{n}</span>;
@@ -153,15 +160,25 @@ function AppPage() {
           <div className="lg:col-span-5">
             <Tv className="size-9 text-primary" />
             <h2 className="mt-3 text-2xl font-black sm:text-3xl">MOVIE MAX for TV</h2>
-            <p className="mt-2 text-muted-foreground">Coming soon to Android TV, Google TV, and smart TVs with remote-ready navigation.</p>
-            <span className="mt-5 inline-block rounded-full bg-muted px-4 py-1.5 text-sm font-bold text-foreground">Coming soon</span>
+            <p className="mt-2 text-muted-foreground">For Android TV and Google TV. Browse and play everything with your remote: arrows move the highlight, OK opens, Back returns.</p>
+            <Button asChild size="lg" className="mt-6 gap-2 rounded-full">
+              <a href={TV_APK} download="MovieMax-AndroidTV.apk" type="application/vnd.android.package-archive"><Download className="size-4" />Download TV app</a>
+            </Button>
+            <ol className="mt-6 space-y-3">
+              {TV_STEPS.map((step, i) => (
+                <li key={step} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                  <StepNo n={i + 1} />
+                  <span className="min-w-0 pt-0.5">{step}</span>
+                </li>
+              ))}
+            </ol>
           </div>
           <div className="lg:col-span-7">
             <TvDevice className="max-w-[600px]">
               <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-background p-6 text-center">
                 <img src={movieMaxLogo} alt="MOVIE MAX TV" className="h-12 w-auto" draggable={false} />
                 <p className="text-lg font-black text-foreground">MOVIE MAX TV</p>
-                <p className="text-xs text-muted-foreground">Big-screen TV experience · Coming soon</p>
+                <p className="text-xs text-muted-foreground">Big-screen experience · Remote ready</p>
               </div>
             </TvDevice>
           </div>

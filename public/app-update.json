@@ -1,0 +1,7 @@
+{
+  "versionCode": 6,
+  "versionName": "1.1.0",
+  "apkUrl": "/downloads/MovieMax.apk",
+  "notes": "Opens movie-max.site, signs in with the new accounts, and updates itself from now on.",
+  "force": false
+}

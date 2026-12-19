@@ -84,3 +84,9 @@
 ## API control
 - [x] Unlimited admin-generated keys with per-key deactivation, master API switch, site whitelist (admin + developer), calling-site list, source-free addresses and guide; real API calls checked with a temporary key.
 - [ ] Click through the admin "Site API" panel and the developer "Allowed sites" page while signed in (needs the owner's admin and a registered developer account).
+
+## App rebuilds (phone, TV, desktop)
+- [x] Phone app 1.1.0 rebuilt for movie-max.site and the new Firebase, signed with a new key (the old key was lost); in public/downloads.
+- [x] New Movie max app for Android TV / Google TV with remote navigation; download on /app.
+- [x] Windows desktop app 2.7.0 rebuilt, uploaded to R2 and linked from the download buttons.
+- [ ] Try the phone, TV and Windows apps on real devices (cannot be run in the build sandbox).

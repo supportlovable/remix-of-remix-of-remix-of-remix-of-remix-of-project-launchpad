@@ -1,11 +1,9 @@
-import installerAsset from "@/assets/Movie-max-Setup-2.6.0.exe.asset.json";
-
-/** Public mirror works on independent deployments; the asset pointer keeps a project-owned copy. */
+/** Windows installer on the public R2 mirror, so the download also works on independent deployments. */
 export const DESKTOP_RELEASE = {
-  version: "2.6.0",
-  filename: installerAsset.original_filename,
-  size: installerAsset.size,
-  sourceUrl: "https://pub-12f7d967af73467f908bdcc926df41e7.r2.dev/media/admin/ac27110f-25b5-4dd0-b889-886bf3679b8f-Movie_max_Setup.exe",
+  version: "2.7.0",
+  filename: "Movie max Setup.exe",
+  size: 116261539,
+  sourceUrl: "https://pub-12f7d967af73467f908bdcc926df41e7.r2.dev/media/admin/9c1f77f3-8b8a-43fd-ab74-b15fae638019-Movie_max_Setup_2.7.0.exe",
   url: "/api/public/desktop-installer",
 } as const;
 

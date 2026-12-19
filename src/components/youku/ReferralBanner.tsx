@@ -6,7 +6,7 @@ import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { WHATSAPP_PROMPT_CLOSED_EVENT } from "@/components/youku/WhatsAppPrompt";
 import { Button } from "@/components/ui/button";
 import { referralLink, syncReferrals, type ReferralSummary } from "@/lib/referrals";
-import { isNativeApp } from "@/lib/native-app";
+import { isNativeApp, isTvApp } from "@/lib/native-app";
 import referralArtwork from "@/assets/referral-gold-artwork-natural.png";
 
 const CLOSED_KEY = "luofilm:referral-banner-closed";
@@ -40,7 +40,7 @@ export function ReferralBanner() {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         setReady(true);
-        if (isNativeApp()) return; // app: only the bottom Share button, never the big pop-up
+        if (isNativeApp() || isTvApp()) return; // app: only the bottom Share button, never the big pop-up
         try {
           setExpanded(sessionStorage.getItem(CLOSED_KEY) !== "1");
         } catch {

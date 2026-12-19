@@ -8,16 +8,32 @@ android {
         minSdk 24
         targetSdk 34
         // Bump both for every release, and the same numbers in the website's public/app-version.json.
-        versionCode 5
-        versionName '1.0.4'
+        versionCode 6
+        versionName '1.1.0'
         // Used until the app has read the active website from Firebase once.
         buildConfigField 'String', 'DEFAULT_SITE', '"https://movie-max.site"'
         buildConfigField 'String', 'ACTIVE_SITE_DOC', '"https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents/app_settings/active_site?key=AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE"'
     }
+    // phone = Movie max; tv = Movie max TV (Android TV / Google TV, remote control).
+    // UPDATE_FILE is the website file each app checks for a newer version.
+    flavorDimensions 'device'
+    productFlavors {
+        phone {
+            dimension 'device'
+            buildConfigField 'boolean', 'TV', 'false'
+            buildConfigField 'String', 'UPDATE_FILE', '"/app-update.json"'
+        }
+        tv {
+            dimension 'device'
+            applicationId 'com.moviemax.tv'
+            buildConfigField 'boolean', 'TV', 'true'
+            buildConfigField 'String', 'UPDATE_FILE', '"/tv-update.json"'
+        }
+    }
     buildFeatures { buildConfig true }
     signingConfigs {
         release {
-            storeFile file('moviemax.keystore')
+            storeFile file(System.getenv('MOVIEMAX_KEYSTORE') ?: 'moviemax.keystore')
             storePassword 'moviemax2026'
             keyAlias 'moviemax'
             keyPassword 'moviemax2026'

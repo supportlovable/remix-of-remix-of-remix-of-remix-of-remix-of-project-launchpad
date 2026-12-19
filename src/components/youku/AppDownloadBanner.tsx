@@ -5,7 +5,7 @@ import movieMaxLogo from "@/assets/moviemax-logo.png";
 import crowdCutout from "@/assets/app-banner-crowd.webp";
 import { TOUR_STATE_EVENT } from "@/components/luo/DownloadTour";
 import { WHATSAPP_PROMPT_CLOSED_EVENT } from "@/components/youku/WhatsAppPrompt";
-import { isNativeApp } from "@/lib/native-app";
+import { isNativeApp, isTvApp } from "@/lib/native-app";
 import { APP_BANNER_AUTO_EXIT_MS, APP_BANNER_START_SECONDS } from "./app-banner-timing";
 
 const EXIT_ANIM_MS = 280;
@@ -16,7 +16,7 @@ let shownThisLoad = false;
 
 function isWebsiteOnly(): boolean {
   if (typeof window === "undefined") return false;
-  if (isNativeApp()) return false;
+  if (isNativeApp() || isTvApp()) return false;
   if (/Electron/i.test(navigator.userAgent)) return false;
   return true;
 }

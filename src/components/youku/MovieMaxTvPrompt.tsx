@@ -1,4 +1,4 @@
-import { isNativeApp } from "@/lib/native-app";
+import { isNativeApp, isTvApp } from "@/lib/native-app";
 import { useEffect, useState } from "react";
 import { Download, Play, X } from "lucide-react";
 import keyArt from "@/assets/moviemax-tv-key-art.jpg";
@@ -19,7 +19,7 @@ export function MovieMaxTvPrompt() {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    if (isNativeApp() || location.pathname === "/" || location.pathname.startsWith("/app") || location.pathname.startsWith("/desktop-account")) return;
+    if (isNativeApp() || isTvApp() || location.pathname === "/" || location.pathname.startsWith("/app") || location.pathname.startsWith("/desktop-account")) return;
     let timer: number | undefined;
     let tourActive = false;
     let shown = false;

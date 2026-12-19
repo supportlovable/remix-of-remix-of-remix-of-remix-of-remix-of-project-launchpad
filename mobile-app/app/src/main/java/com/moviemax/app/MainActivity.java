@@ -93,9 +93,11 @@ public class MainActivity extends Activity {
         // The website draws the app's own top and bottom bars (Home, Music, LIVE, Downloads, Me).
         root.setFitsSystemWindows(true);
         setContentView(root);
-        web.addJavascriptInterface(new Bridge(), "MovieMaxApp");
+        // The TV app shows the website's big-screen layout, so it does not announce itself as the phone app.
+        if (!BuildConfig.TV) web.addJavascriptInterface(new Bridge(), "MovieMaxApp");
+        else setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
 
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9);
+        if (!BuildConfig.TV && Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9);
         watchNetwork();
         applyNetwork(Util.online(this));
         String start = startUrl(getIntent());
@@ -268,8 +270,10 @@ public class MainActivity extends Activity {
         v.addView(s);
         LinearLayout row = new LinearLayout(this);
         TextView retry = Util.pill(this, "Try again", getColor(R.color.accent));
+        retry.setFocusable(true);
         retry.setOnClickListener(x -> { mainFailed = false; v.setVisibility(View.GONE); web.reload(); });
         TextView dl = Util.pill(this, "Open downloads", getColor(R.color.card));
+        dl.setFocusable(true);
         dl.setOnClickListener(x -> startActivity(new Intent(this, DownloadsActivity.class)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = Util.dp(this, 8);
@@ -296,7 +300,8 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         // Google sign-in refuses pages that announce themselves as an in-app WebView.
-        s.setUserAgentString(s.getUserAgentString().replace("; wv", "") + " MovieMaxApp/" + BuildConfig.VERSION_NAME);
+        s.setUserAgentString(s.getUserAgentString().replace("; wv", "") + (BuildConfig.TV ? " MovieMaxTV/" : " MovieMaxApp/") + BuildConfig.VERSION_NAME);
+        if (BuildConfig.TV) s.setLoadWithOverviewMode(true);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         w.setBackgroundColor(getColor(R.color.bg));
@@ -315,6 +320,47 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Added to Downloads", Toast.LENGTH_SHORT).show();
             refreshNav();
         });
+    }
+
+    // ---------- TV remote ----------
+
+    private String tvScript;
+
+    /** TV only: adds remote-control navigation and the big-screen layout to the loaded page. */
+    private void tvMode(WebView v) {
+        if (!BuildConfig.TV) return;
+        if (tvScript == null) {
+            try (InputStream in = getAssets().open("tv.js")) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                tvScript = out.toString("UTF-8");
+            } catch (Exception e) { tvScript = ""; }
+        }
+        v.evaluateJavascript(tvScript, null);
+    }
+
+    /** Remote buttons: play/pause, fast-forward and rewind act on the playing video. */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (BuildConfig.TV && customView == null) {
+            String act = null;
+            switch (e.getKeyCode()) {
+                case android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                case android.view.KeyEvent.KEYCODE_MEDIA_PLAY:
+                case android.view.KeyEvent.KEYCODE_MEDIA_PAUSE: act = "toggle"; break;
+                case android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: act = "forward"; break;
+                case android.view.KeyEvent.KEYCODE_MEDIA_REWIND: act = "back"; break;
+                default: break;
+            }
+            if (act != null) {
+                if (e.getAction() == android.view.KeyEvent.ACTION_DOWN)
+                    web.evaluateJavascript("window.__mmxTvMedia&&window.__mmxTvMedia('" + act + "')", null);
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     private void refreshNav() { /* the website's own bottom bar shows Downloads */ }
@@ -483,9 +529,13 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageCommitVisible(WebView v, String url) { tvMode(v); }
+
+        @Override
         public void onPageFinished(WebView v, String url) {
             if (!mainFailed) errorView.setVisibility(View.GONE);
             CookieManager.getInstance().flush();
+            tvMode(v);
             // Give the page a moment to draw its movies before the splash fades.
             ui.postDelayed(MainActivity.this::hideSplash, 1200);
         }
@@ -495,6 +545,7 @@ public class MainActivity extends Activity {
             if (!r.isForMainFrame()) return;
             mainFailed = true;
             errorView.setVisibility(View.VISIBLE);
+            if (BuildConfig.TV) errorView.requestFocus();
             hideSplash();
         }
     }
@@ -605,7 +656,7 @@ public class MainActivity extends Activity {
             boolean available = false;
             try {
                 String site = Util.site(this);
-                JSONObject v = new JSONObject(Util.get(site + "/app-version.json?t=" + now, 8000));
+                JSONObject v = new JSONObject(Util.get(site + BuildConfig.UPDATE_FILE + "?t=" + now, 8000));
                 int code = v.optInt("versionCode", 0);
                 if (code <= BuildConfig.VERSION_CODE) return;
                 available = true;
@@ -654,6 +705,8 @@ public class MainActivity extends Activity {
             updateBar.setText(text);
             updateBar.setVisibility(View.VISIBLE);
             updateBar.setOnClickListener(click == null ? null : v -> click.run());
+            // TV: the remote can reach the bar straight away.
+            if (BuildConfig.TV && click != null) { updateBar.setFocusable(true); updateBar.requestFocus(); }
         });
     }
 

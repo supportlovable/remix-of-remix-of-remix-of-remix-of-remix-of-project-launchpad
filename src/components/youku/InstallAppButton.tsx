@@ -3,7 +3,7 @@ import { Download, ExternalLink, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getFbAuth } from "@/lib/firebase";
-import { buildOpenInAppUrl, isAndroidBrowser, isNativeApp } from "@/lib/native-app";
+import { buildOpenInAppUrl, isAndroidBrowser, isNativeApp, isTvApp } from "@/lib/native-app";
 import { DESKTOP_RELEASE } from "@/lib/desktop-release";
 
 /**
@@ -27,7 +27,7 @@ function AndroidAppDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   const [info, setInfo] = useState<AppVersion | null>(null);
   useEffect(() => {
     if (!open || info) return;
-    fetch("/app-version.json", { cache: "no-store" }).then((r) => r.json()).then(setInfo).catch(() => setInfo({}));
+    fetch("/app-update.json", { cache: "no-store" }).then((r) => r.json()).then(setInfo).catch(() => setInfo({}));
   }, [open, info]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -77,7 +77,7 @@ export function InstallAppButton() {
   const [mode, setMode] = useState<"web" | "android" | "native" | "desktop" | "electron">("web");
   useEffect(() => {
     const desk = desktopMode();
-    setMode(isNativeApp() ? "native" : isAndroidBrowser() ? "android" : desk === "electron" ? "electron" : desk === "windows" ? "desktop" : "web");
+    setMode(isTvApp() ? "electron" : isNativeApp() ? "native" : isAndroidBrowser() ? "android" : desk === "electron" ? "electron" : desk === "windows" ? "desktop" : "web");
   }, []);
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)");
