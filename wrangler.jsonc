@@ -14,6 +14,10 @@
   //   Deploy command: bun run deploy   (or: npx wrangler deploy)
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "moviemaxwebv33",
+  // Cloudflare CI overrides the name with the connected Worker's name. Long
+  // remix names cannot have version preview URLs (54-character limit).
+  // Disable only those optional URLs; normal site/domain deployment stays on.
+  "preview_urls": false,
   "main": "dist/server/index.mjs",
   // Cloudflare runs `bun run build` before `wrangler deploy`. Do not add a
   // custom build here: Nitro inherits it into the generated config and Wrangler

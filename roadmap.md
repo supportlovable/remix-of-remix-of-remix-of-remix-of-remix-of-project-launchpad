@@ -2,7 +2,8 @@
 
 ## Deployment repair
 - [x] Remove the inherited duplicate build, align Cloudflare output paths, exclude the browser-only decoder from server files, and verify a production build and deployment dry run (compressed upload reduced from 6,223 to 2,609 KiB).
-- [ ] Retry the live Cloudflare deployment from the latest commit; the uploaded log ended before its final failure, and only a local deployment dry run was possible here.
+- [x] Disable optional Cloudflare version preview URLs to avoid its 54-character Worker-name limit; production build and dry runs (including the exact CI-assigned name) pass, and generated settings preserve ordinary site deployment.
+- [ ] Retry the live Cloudflare deployment from the latest commit; the new log confirms site upload succeeded but the long CI-assigned Worker name blocked preview URL activation.
 
 ## Current payment switch
 - [x] Switch new Uganda mobile money payments to Relworx in the site.
