@@ -19,7 +19,7 @@ export function movieboxLatest(item: CatalogItem): LatestPick {
 
 export function naraboxLatest(item: NaraboxCard, kind: NaraboxKind): LatestPick {
   return { key: `narabox-${kind}-${item.id}`, source: "narabox", title: cleanNaraboxTitle(item.title),
-    poster: item.thumbnail, href: `/luganda/narabox/${kind}/${item.id}`,
+    poster: item.thumbnail, href: `/luganda/vj/${kind}/${item.id}`,
     tag: vjInfo(item.vj)?.name ?? "VJ" };
 }
 

@@ -73,6 +73,7 @@ import { Route as TesoTIdRouteImport } from './routes/teso.t.$id'
 import { Route as ApiPublicDesktopSplatRouteImport } from './routes/api/public/desktop.$'
 import { Route as ApiPublicV1SplatRouteImport } from './routes/api/public/v1/$'
 import { Route as LugandaNaraboxKindIdRouteImport } from './routes/luganda.narabox.$kind.$id'
+import { Route as LugandaVjKindIdRouteImport } from './routes/luganda.vj.$kind.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -398,6 +399,11 @@ const LugandaNaraboxKindIdRoute = LugandaNaraboxKindIdRouteImport.update({
   path: '/luganda/narabox/$kind/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LugandaVjKindIdRoute = LugandaVjKindIdRouteImport.update({
+  id: '/luganda/vj/$kind/$id',
+  path: '/luganda/vj/$kind/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -464,6 +470,7 @@ export interface FileRoutesByFullPath {
   '/api/public/desktop/$': typeof ApiPublicDesktopSplatRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/luganda/narabox/$kind/$id': typeof LugandaNaraboxKindIdRoute
+  '/luganda/vj/$kind/$id': typeof LugandaVjKindIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -529,6 +536,7 @@ export interface FileRoutesByTo {
   '/api/public/desktop/$': typeof ApiPublicDesktopSplatRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/luganda/narabox/$kind/$id': typeof LugandaNaraboxKindIdRoute
+  '/luganda/vj/$kind/$id': typeof LugandaVjKindIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -596,6 +604,7 @@ export interface FileRoutesById {
   '/api/public/desktop/$': typeof ApiPublicDesktopSplatRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
   '/luganda/narabox/$kind/$id': typeof LugandaNaraboxKindIdRoute
+  '/luganda/vj/$kind/$id': typeof LugandaVjKindIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -664,6 +673,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop/$'
     | '/api/public/v1/$'
     | '/luganda/narabox/$kind/$id'
+    | '/luganda/vj/$kind/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -729,6 +739,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop/$'
     | '/api/public/v1/$'
     | '/luganda/narabox/$kind/$id'
+    | '/luganda/vj/$kind/$id'
   id:
     | '__root__'
     | '/'
@@ -795,6 +806,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop/$'
     | '/api/public/v1/$'
     | '/luganda/narabox/$kind/$id'
+    | '/luganda/vj/$kind/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -860,6 +872,7 @@ export interface RootRouteChildren {
   ApiPublicDesktopSplatRoute: typeof ApiPublicDesktopSplatRoute
   ApiPublicV1SplatRoute: typeof ApiPublicV1SplatRoute
   LugandaNaraboxKindIdRoute: typeof LugandaNaraboxKindIdRoute
+  LugandaVjKindIdRoute: typeof LugandaVjKindIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1312,6 +1325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LugandaNaraboxKindIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/luganda/vj/$kind/$id': {
+      id: '/luganda/vj/$kind/$id'
+      path: '/luganda/vj/$kind/$id'
+      fullPath: '/luganda/vj/$kind/$id'
+      preLoaderRoute: typeof LugandaVjKindIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1391,6 +1411,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDesktopSplatRoute: ApiPublicDesktopSplatRoute,
   ApiPublicV1SplatRoute: ApiPublicV1SplatRoute,
   LugandaNaraboxKindIdRoute: LugandaNaraboxKindIdRoute,
+  LugandaVjKindIdRoute: LugandaVjKindIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

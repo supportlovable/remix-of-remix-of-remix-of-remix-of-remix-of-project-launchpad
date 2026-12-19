@@ -6,7 +6,7 @@
 const FALLBACK_SECRET = "cc031ffd245a28053219b82d4d033466234c48ce1b2426c16af30173a0c41252";
 
 export type SignedPayload =
-  | { t: "admin"; v: number }
+  | { t: "admin"; v: number; n?: string }
   | { t: "dev"; u: string; p: string; e: number | null; i: number };
 
 const enc = new TextEncoder();
@@ -52,4 +52,48 @@ export async function verifySignedKey(token: string): Promise<SignedPayload | nu
     /* malformed */
   }
   return null;
+}
+
+/* ---------- opaque media addresses ---------- */
+
+let sealKey: { secret: string; key: Promise<CryptoKey> } | null = null;
+function aesKey(): Promise<CryptoKey> {
+  const s = secret();
+  if (sealKey?.secret !== s) {
+    sealKey = {
+      secret: s,
+      key: crypto.subtle
+        .digest("SHA-256", enc.encode(`seal:${s}`))
+        .then((raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"])),
+    };
+  }
+  return sealKey.key;
+}
+
+/**
+ * Turns a media address into an unreadable token, so API answers never show
+ * where a file is stored. The same address always gives the same token
+ * (browser caches keep working).
+ */
+export async function sealUrl(url: string): Promise<string> {
+  const mac = fromB64url(await hmac(`iv:${url}`));
+  const iv = mac.slice(0, 12);
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(), enc.encode(url)));
+  const out = new Uint8Array(12 + body.length);
+  out.set(iv);
+  out.set(body, 12);
+  return b64url(out);
+}
+
+/** The address inside a token made by `sealUrl`, or null for anything else. */
+export async function openSealed(token: string | null | undefined): Promise<string | null> {
+  if (!token || token.length > 4000 || !/^[\w-]+$/.test(token)) return null;
+  try {
+    const bytes = fromB64url(token);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(0, 12) }, await aesKey(), bytes.slice(12));
+    const url = new TextDecoder().decode(plain);
+    return /^https:\/\//.test(url) ? url : null;
+  } catch {
+    return null;
+  }
 }

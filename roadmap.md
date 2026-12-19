@@ -80,3 +80,7 @@
 - [x] Pay with card opens Whop's one-click checkout page; payment confirmed automatically.
 - [ ] Owner deploys and (optionally) verifies the site domain in Whop — only needed for Apple Pay inside an embedded form.
 - [x] Card one-click window same size as the mobile money window.
+
+## API control
+- [x] Unlimited admin-generated keys with per-key deactivation, master API switch, site whitelist (admin + developer), calling-site list, source-free addresses and guide; real API calls checked with a temporary key.
+- [ ] Click through the admin "Site API" panel and the developer "Allowed sites" page while signed in (needs the owner's admin and a registered developer account).

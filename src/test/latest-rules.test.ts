@@ -10,7 +10,7 @@ describe("External latest selections", () => {
   it("keeps the Narabox VJ tag and namespaced destination", () => {
     const pick = naraboxLatest({ id: 123, title: "Example - vj junior", thumbnail: null, vj: "junior", genre: [], releaseDate: null }, "movies");
     expect(pick.tag).toBe("VJ Junior");
-    expect(pick.href).toBe("/luganda/narabox/movies/123");
+    expect(pick.href).toBe("/luganda/vj/movies/123");
   });
   it("adds and removes latest without duplicate picks", () => {
     const pick = naraboxLatest({ id: 123, title: "Example", thumbnail: null, vj: "junior", genre: [], releaseDate: null }, "tv-shows");

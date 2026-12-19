@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/public/app-latest")({
           const res = await fetch(`https://portal.naraboxtv.com/api/v1/${kind}?page=1&per_page=12&sort=latest&order=desc`, { signal: AbortSignal.timeout(12000) });
           if (!res.ok) throw new Error("Luganda feed unavailable");
           const body = await res.json() as { data: NaraboxItem[] };
-          return body.data.map(i => ({ id: `nb-${kind}-${i.id}`, title: cleanNaraboxTitle(i.title), description: i.description ?? i.genre.join(" · "), poster: i.thumbnail, path: `/luganda/narabox/${kind}/${i.id}`, source: "Luganda", type: kind === "movies" ? "movie" : "series" }));
+          return body.data.map(i => ({ id: `nb-${kind}-${i.id}`, title: cleanNaraboxTitle(i.title), description: i.description ?? i.genre.join(" · "), poster: i.thumbnail, path: `/luganda/vj/${kind}/${i.id}`, source: "Luganda", type: kind === "movies" ? "movie" : "series" }));
         })); return groups.flat();
       })(),
       (async (): Promise<Latest[]> => (await listCollection("media")).map(toTitle).filter(i => i.published && i.language === "luganda").sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,12).map(i => ({ id: `upload-${i.id}`, title: i.title, description: i.description ?? i.genre ?? "", poster: i.poster_url, path: `/luganda/${i.id}`, source: "Luganda" })))(),

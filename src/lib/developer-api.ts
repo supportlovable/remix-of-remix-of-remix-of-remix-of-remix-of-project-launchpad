@@ -90,7 +90,7 @@ export async function fsWhere(collection: string, field: string, value: string):
   return rows.filter((r) => r.document).map((r) => ({ ...fromFirestoreFields(r.document!.fields), id: r.document!.name.split("/").pop() }));
 }
 
-async function fsIncrement(path: string, by: number, fields: Record<string, unknown>) {
+export async function fsIncrement(path: string, by: number, fields: Record<string, unknown>) {
   const res = await fetch(`${BASE}:commit?key=${KEY}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -252,7 +252,12 @@ export type DeveloperCheck =
   | { ok: false; status: number; error: string; headers: Record<string, string> };
 
 /** Checks a developer key: valid, paid plan, per-second rate and monthly quota; then counts the call. */
-export async function checkDeveloperKey(token: string, origin: string): Promise<DeveloperCheck> {
+export async function checkDeveloperKey(
+  token: string,
+  origin: string,
+  /** Runs once the key's owner is known and before the call is counted (site whitelist). */
+  gate?: (uid: string, keyName: string) => Promise<{ status: number; error: string } | null>,
+): Promise<DeveloperCheck> {
   const hash = await sha256Hex(token);
   const { verifySignedKey } = await import("./api-signing.server");
   const signed = await verifySignedKey(token);
@@ -269,6 +274,9 @@ export async function checkDeveloperKey(token: string, origin: string): Promise<
     if (!key || key.revoked) return { ok: false, status: 401, error: "Invalid or missing API token", headers: {} };
     uid = key.user_id;
   }
+
+  const blocked = await gate?.(uid, key?.name || "Developer key");
+  if (blocked) return { ok: false, status: blocked.status, error: blocked.error, headers: {} };
 
   const subs = await userSubscriptions(uid);
   let plan: DevPlan | null = null;

@@ -19,20 +19,26 @@ import { cleanNaraboxTitle, type NaraboxItem } from "@/lib/narabox";
 import { listCollection } from "@/lib/firestore-rest";
 import { toEpisode, toTitle, type LuoTitle } from "@/lib/luo";
 import { checkApiAccess } from "@/lib/api-token";
+
+// Loaded on demand: server-only module, and this route file is part of the route tree.
+const sealUrl = async (url: string) => (await import("@/lib/api-signing.server")).sealUrl(url);
+const openSealed = async (token: string | null) => (await import("@/lib/api-signing.server")).openSealed(token);
 import { CATEGORIES, findCategory, isAdultItem } from "@/lib/categories";
 
 /**
  * MOVIE MAX public content API (read-only, JSON, CORS-open).
  * Everything is served from this site's own domain; play/download/subtitle
  * links point back to /api/public/movie, /api/public/stream, /api/public/subtitle.
- * Every data endpoint needs the admin-created API token (see src/lib/api-token.ts).
+ * Every endpoint needs an API key and a whitelisted calling site (see
+ * src/lib/api-token.ts). Answers never name or link to where a title comes
+ * from: areas are /movies, /luganda, /luo, /teso and media addresses are sealed.
  * Full reference: src/content/moviemax-api.md (shown on /doc)
  */
 
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, OPTIONS",
-  "access-control-allow-headers": "Content-Type, Authorization, X-API-Key",
+  "access-control-allow-headers": "Content-Type, Authorization, X-API-Key, X-Site",
   "access-control-max-age": "86400",
   "access-control-expose-headers": "X-RateLimit-Limit, X-RateLimit-Remaining, X-Quota-Limit, X-Quota-Used, X-Quota-Remaining, X-Plan, Retry-After",
 };
@@ -48,8 +54,10 @@ const json = (data: unknown, maxAge = 120) =>
     { ok: true, data },
     { headers: { ...cors, "cache-control": `private, max-age=${maxAge}`, vary: "Authorization, X-API-Key" } },
   );
+/** Error text never names an outside catalog. */
+const neutral = (message: string) => message.replace(/movie\s?box|narabox(tv)?/gi, "catalog");
 const fail = (message: string, status: number) =>
-  Response.json({ ok: false, error: message }, { status, headers: cors });
+  Response.json({ ok: false, error: neutral(message) }, { status, headers: cors });
 
 const num = (v: string | null, def: number, min: number, max: number) => {
   const n = v == null || v === "" ? def : Number(v);
@@ -63,7 +71,7 @@ const digits = (v: string | undefined, what: string) => {
 
 const fileName = (s: string) => (s.replace(/[^\w\s.()-]+/g, "").trim().replace(/\s+/g, "-") || "moviemax").slice(0, 90);
 
-/* ---------------- MovieBox (English) ---------------- */
+/* ---------------- Movies (English catalog) ---------------- */
 
 function sourceLinks(origin: string, id: string, se: number, ep: number, title: string, s: StreamSource, detailPath?: string) {
   const base = new URLSearchParams({
@@ -103,11 +111,11 @@ function sourceLinks(origin: string, id: string, se: number, ep: number, title: 
 
 const withLinks = <T extends { id: string }>(i: T, origin: string) => ({
   ...i,
-  detailUrl: `${origin}/api/public/v1/moviebox/title/${i.id}`,
-  sourcesUrl: `${origin}/api/public/v1/moviebox/sources/${i.id}?se=0&ep=0`,
+  detailUrl: `${origin}/api/public/v1/movies/title/${i.id}`,
+  sourcesUrl: `${origin}/api/public/v1/movies/sources/${i.id}?se=0&ep=0`,
 });
 
-/** Our own site categories (same as the website sidebar), served from real MovieBox search. */
+/** Our own site categories (same as the website sidebar). */
 async function categories(parts: string[], q: URLSearchParams, origin: string) {
   const [slug] = parts;
   const list = CATEGORIES.filter((c) => c.slug !== "home" && !c.adult);
@@ -116,7 +124,7 @@ async function categories(parts: string[], q: URLSearchParams, origin: string) {
   if (!c || c.adult || c.slug === "home") throw new ApiError("Unknown category", 404);
   const p = num(q.get("page"), 1, 1, 500);
   if (c.type) {
-    // Typed categories (movies, series, TV) use MovieBox's real filter so pages are full.
+    // Typed categories (movies, series, TV) use the catalog filter so pages are full.
     const g = MOVIEBOX_FILTERS.genres.find((x) => x.toLowerCase() === c.keyword.toLowerCase());
     const r = await fetchFiltered({ type: c.type, genre: g, sort: "Hottest", page: p, perPage: 24 });
     return json({ category: c.slug, label: c.label, page: p, hasMore: r.hasMore, items: r.items.filter((i) => !isAdultItem(i)).map((i) => withLinks(i, origin)) }, 300);
@@ -129,7 +137,7 @@ async function categories(parts: string[], q: URLSearchParams, origin: string) {
   return json({ category: c.slug, label: c.label, page: p, items }, 300);
 }
 
-async function moviebox(parts: string[], q: URLSearchParams, origin: string) {
+async function movies(parts: string[], q: URLSearchParams, origin: string) {
   const [action, rawId] = parts;
   switch (action) {
     case "home":
@@ -174,7 +182,7 @@ async function moviebox(parts: string[], q: URLSearchParams, origin: string) {
         const v = (q.get(k) ?? "").trim();
         if (!v) return undefined;
         const hit = list.find((x) => x.toLowerCase() === v.toLowerCase());
-        if (!hit) throw new ApiError(`Invalid ${k}: see /moviebox/genres`);
+        if (!hit) throw new ApiError(`Invalid ${k}: see /movies/genres`);
         return hit;
       };
       const year = q.get("year") ?? "";
@@ -192,17 +200,21 @@ async function moviebox(parts: string[], q: URLSearchParams, origin: string) {
       return json(await fetchRelated({ id, title: d.title, genre: d.genre, type: d.type }), 600);
     }
     default:
-      throw new ApiError("Unknown MovieBox endpoint", 404);
+      throw new ApiError("Unknown endpoint", 404);
   }
 }
 
-/* ---------------- Luganda (Narabox) ---------------- */
+/* ---------------- Luganda VJ catalog ---------------- */
 
 type NbKind = "movies" | "tv-shows";
 const nbKind = (v: string | undefined | null): NbKind => {
-  if (v === "movies" || v === "tv-shows") return v;
-  throw new ApiError("kind must be movies or tv-shows");
+  if (v === "movies") return v;
+  if (v === "series" || v === "tv-shows") return "tv-shows";
+  throw new ApiError("kind must be movies or series");
 };
+/** Public name of a kind in addresses. */
+const kindName = (k: NbKind) => (k === "movies" ? "movies" : "series");
+const vjUrl = (origin: string, k: NbKind, id: string | number) => `${origin}/api/public/v1/luganda/vj/${kindName(k)}/${id}`;
 async function readNarabox(path: string) {
   const res = await fetch(`https://portal.naraboxtv.com/api/v1/${path}`, {
     headers: { Accept: "application/json" },
@@ -211,43 +223,45 @@ async function readNarabox(path: string) {
   if (!res.ok) throw new ApiError("Luganda catalog temporarily unavailable", 502);
   return res.json() as Promise<any>;
 }
-const stream = (origin: string, url: string | null | undefined, name?: string) =>
-  url
-    ? {
-        playUrl: `${origin}/api/public/v1/media/stream?url=${encodeURIComponent(url)}`,
-        downloadUrl: `${origin}/api/public/v1/media/stream?url=${encodeURIComponent(url)}&dl=${encodeURIComponent(`${fileName(name ?? "moviemax")}.mp4`)}`,
-      }
-    : { playUrl: null, downloadUrl: null };
+/** Play/download links: the file's real address travels sealed, never readable. */
+async function stream(origin: string, url: string | null | undefined, name?: string) {
+  if (!url) return { playUrl: null, downloadUrl: null };
+  const base = `${origin}/api/public/v1/media/stream?v=${await sealUrl(url)}`;
+  return { playUrl: base, downloadUrl: `${base}&dl=${encodeURIComponent(`${fileName(name ?? "moviemax")}.mp4`)}` };
+}
+/** Picture address served from this site, so the storage host stays private. */
+const image = async (origin: string, url: string | null | undefined) =>
+  url ? `${origin}/api/public/v1/media/image?v=${await sealUrl(url)}` : null;
 
-function narabox(item: NaraboxItem, kind: NbKind, origin: string) {
+async function narabox(item: NaraboxItem, kind: NbKind, origin: string) {
   const title = cleanNaraboxTitle(item.title);
   return {
     id: item.id,
-    source: "narabox",
+    source: "luganda-vj",
     kind: kind === "movies" ? "movie" : "series",
     title,
     originalTitle: item.title,
     slug: item.slug,
     description: item.description ?? null,
-    poster: item.thumbnail,
-    backdrop: item.backdrop ?? null,
+    poster: await image(origin, item.thumbnail),
+    backdrop: await image(origin, item.backdrop),
     rating: item.rating ?? null,
     year: item.releaseDate?.slice(0, 4) ?? null,
     releaseDate: item.releaseDate ?? null,
     vj: item.vj,
     genre: item.genre ?? [],
     createdAt: item.createdAt ?? null,
-    ...(kind === "movies" ? stream(origin, item.videoUrl, title) : {}),
-    seasons: item.seasons?.map((s) => ({
+    ...(kind === "movies" ? await stream(origin, item.videoUrl, title) : {}),
+    seasons: item.seasons && (await Promise.all(item.seasons.map(async (s) => ({
       season: s.number,
       title: s.title,
-      episodes: s.episodes.map((e) => ({
+      episodes: await Promise.all(s.episodes.map(async (e) => ({
         id: e.id,
         episode: e.number,
         title: e.title,
-        ...stream(origin, e.videoUrl, `${title} S${s.number}E${e.number}`),
-      })),
-    })),
+        ...(await stream(origin, e.videoUrl, `${title} S${s.number}E${e.number}`)),
+      }))),
+    })))),
   };
 }
 
@@ -261,7 +275,7 @@ async function uploads(): Promise<LuoTitle[]> {
     .filter((t) => t.published)
     .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
 }
-function upload(t: LuoTitle, origin: string) {
+async function upload(t: LuoTitle, origin: string) {
   return {
     id: t.id,
     source: "upload",
@@ -276,7 +290,7 @@ function upload(t: LuoTitle, origin: string) {
     year: t.year,
     latest: t.latest,
     createdAt: t.created_at,
-    ...stream(origin, t.video_url, t.title),
+    ...(await stream(origin, t.video_url, t.title)),
   };
 }
 async function uploadDetail(id: string, origin: string) {
@@ -285,15 +299,17 @@ async function uploadDetail(id: string, origin: string) {
   const episodes = (await listCollection("episodes"))
     .map(toEpisode)
     .filter((e) => e.title_id === id && e.video_url)
-    .sort((a, b) => a.season - b.season || a.episode - b.episode)
-    .map((e) => ({
+    .sort((a, b) => a.season - b.season || a.episode - b.episode);
+  return {
+    ...(await upload(title, origin)),
+    episodes: await Promise.all(episodes.map(async (e) => ({
       id: e.id,
       season: e.season,
       episode: e.episode,
       name: e.name,
-      ...stream(origin, e.video_url, `${title.title} S${e.season}E${e.episode}`),
-    }));
-  return { ...upload(title, origin), episodes };
+      ...(await stream(origin, e.video_url, `${title.title} S${e.season}E${e.episode}`)),
+    }))),
+  };
 }
 const hasGenre = (g: unknown, want: string | null) => {
   const w = (want ?? "").trim().toLowerCase();
@@ -310,9 +326,9 @@ function page<T>(items: T[], q: URLSearchParams) {
 async function library(lang: (typeof LANGS)[number], parts: string[], q: URLSearchParams, origin: string) {
   const [action, a, b] = parts;
   if (lang === "luganda" && (!action || action === "list")) {
-    // Luganda comes live from the Narabox API (no database quota); uploaded
+    // Luganda comes live from the VJ catalog (no database quota); uploaded
     // Luganda titles are added on page 1 when the uploads library answers.
-    const kind = nbKind(q.get("kind") === "series" ? "tv-shows" : (q.get("kind") ?? "movies"));
+    const kind = nbKind(q.get("kind") ?? "movies");
     const p = num(q.get("page"), 1, 1, 100_000);
     const per = num(q.get("per_page"), 50, 1, 100);
     const [nb, up] = await Promise.allSettled([
@@ -320,15 +336,15 @@ async function library(lang: (typeof LANGS)[number], parts: string[], q: URLSear
       p === 1 ? uploads() : Promise.resolve([] as LuoTitle[]),
     ]);
     if (nb.status === "rejected" && up.status === "rejected") throw nb.reason;
-    const nbItems = nb.status === "fulfilled" ? (nb.value.data as NaraboxItem[]).map((i) => ({
-      ...narabox(i, kind, origin), language: "luganda",
-      detailUrl: `${origin}/api/public/v1/luganda/narabox/${kind}/${i.id}`,
-    })) : [];
+    const nbItems = nb.status === "fulfilled" ? await Promise.all((nb.value.data as NaraboxItem[]).map(async (i) => ({
+      ...(await narabox(i, kind, origin)), language: "luganda",
+      detailUrl: vjUrl(origin, kind, i.id),
+    }))) : [];
     const wantSeries = kind === "tv-shows";
     const upItems = up.status === "fulfilled"
-      ? up.value.filter((t) => t.language === "luganda" && (t.kind === "series") === wantSeries).map((t) => ({
-          ...upload(t, origin), detailUrl: `${origin}/api/public/v1/luganda/title/${t.id}`,
-        }))
+      ? await Promise.all(up.value.filter((t) => t.language === "luganda" && (t.kind === "series") === wantSeries).map(async (t) => ({
+          ...(await upload(t, origin)), detailUrl: `${origin}/api/public/v1/luganda/title/${t.id}`,
+        })))
       : [];
     const meta = nb.status === "fulfilled" ? nb.value.meta : null;
     return json({
@@ -346,33 +362,34 @@ async function library(lang: (typeof LANGS)[number], parts: string[], q: URLSear
     const filtered = list.filter(
       (t) => (!term || t.title.toLowerCase().includes(term)) && (!vj || (t.vj ?? "").toLowerCase().includes(vj)) && hasGenre(t.genre, q.get("genre")),
     );
-    return json(page(filtered.map((t) => upload(t, origin)), q), 120);
+    const pg = page(filtered, q);
+    return json({ ...pg, items: await Promise.all(pg.items.map((t) => upload(t, origin))) }, 120);
   }
   if (action === "title") return json(await uploadDetail(a ?? "", origin), 120);
-  if (lang === "luganda" && action === "narabox") {
-    // /luganda/narabox?kind=movies&page=1   |   /luganda/narabox/{kind}/{id}
+  if (lang === "luganda" && (action === "vj" || action === "narabox")) {
+    // /luganda/vj?kind=movies&page=1   |   /luganda/vj/{movies|series}/{id}
     if (a && b) {
       const kind = nbKind(a);
       digits(b, "id");
       const r = await readNarabox(`${kind}/${b}`);
       const item = (r.data ?? r) as NaraboxItem;
       if (!item?.id) throw new ApiError("Title not found", 404);
-      return json(narabox(item, kind, origin), 300);
+      return json(await narabox(item, kind, origin), 300);
     }
     const kind = nbKind(q.get("kind") ?? "movies");
     const p = num(q.get("page"), 1, 1, 1000);
     const per = num(q.get("per_page"), 50, 1, 100);
     const r = await readNarabox(`${kind}?page=${p}&per_page=${per}&sort=latest&order=desc`);
-    return json({ items: (r.data as NaraboxItem[]).map((i) => narabox(i, kind, origin)), meta: r.meta }, 300);
+    return json({ items: await Promise.all((r.data as NaraboxItem[]).map((i) => narabox(i, kind, origin))), meta: r.meta }, 300);
   }
   if (lang === "luganda" && action === "catalog") {
     const c = await loadNaraboxCatalog();
-    const card = (k: NbKind) => (i: (typeof c.movies)[number]) => ({
-      id: i.id, source: "narabox", kind: k === "movies" ? "movie" : "series", title: cleanNaraboxTitle(i.title),
-      poster: i.thumbnail, vj: i.vj, genre: i.genre, year: i.releaseDate?.slice(0, 4) ?? null, createdAt: i.createdAt ?? null,
-      detailUrl: `${origin}/api/public/v1/luganda/narabox/${k}/${i.id}`,
+    const card = (k: NbKind) => async (i: (typeof c.movies)[number]) => ({
+      id: i.id, source: "luganda-vj", kind: k === "movies" ? "movie" : "series", title: cleanNaraboxTitle(i.title),
+      poster: await image(origin, i.thumbnail), vj: i.vj, genre: i.genre, year: i.releaseDate?.slice(0, 4) ?? null, createdAt: i.createdAt ?? null,
+      detailUrl: vjUrl(origin, k, i.id),
     });
-    return json({ movies: c.movies.map(card("movies")), series: c.shows.map(card("tv-shows")) }, 300);
+    return json({ movies: await Promise.all(c.movies.map(card("movies"))), series: await Promise.all(c.shows.map(card("tv-shows"))) }, 300);
   }
   throw new ApiError("Unknown endpoint", 404);
 }
@@ -385,18 +402,22 @@ async function search(q: URLSearchParams, origin: string) {
   const lower = term.toLowerCase();
   const [mb, nb, up] = await Promise.allSettled([searchCatalog(term, 1), loadNaraboxCatalog(), uploads()]);
   const match = (s: string) => s.toLowerCase().includes(lower);
+  const hit = (k: NbKind) => async (i: { id: number | string; title: string; thumbnail?: string | null; vj?: string | null }) => ({
+    id: i.id, kind: k === "movies" ? "movie" : "series", title: cleanNaraboxTitle(i.title),
+    poster: await image(origin, i.thumbnail), vj: i.vj ?? null, detailUrl: vjUrl(origin, k, i.id),
+  });
   return json(
     {
       query: term,
-      moviebox: mb.status === "fulfilled" ? mb.value : [],
+      movies: mb.status === "fulfilled" ? mb.value : [],
       luganda: nb.status === "fulfilled"
-        ? [
-            ...nb.value.movies.filter((i) => match(i.title)).map((i) => ({ id: i.id, kind: "movie", title: cleanNaraboxTitle(i.title), poster: i.thumbnail, vj: i.vj, detailUrl: `${origin}/api/public/v1/luganda/narabox/movies/${i.id}` })),
-            ...nb.value.shows.filter((i) => match(i.title)).map((i) => ({ id: i.id, kind: "series", title: cleanNaraboxTitle(i.title), poster: i.thumbnail, vj: i.vj, detailUrl: `${origin}/api/public/v1/luganda/narabox/tv-shows/${i.id}` })),
-          ].slice(0, 60)
+        ? (await Promise.all([
+            ...nb.value.movies.filter((i) => match(i.title)).slice(0, 60).map(hit("movies")),
+            ...nb.value.shows.filter((i) => match(i.title)).slice(0, 60).map(hit("tv-shows")),
+          ])).slice(0, 60)
         : [],
       uploads: up.status === "fulfilled"
-        ? up.value.filter((t) => match(t.title) || match(t.vj ?? "")).slice(0, 60).map((t) => ({ ...upload(t, origin), detailUrl: `${origin}/api/public/v1/${t.language}/title/${t.id}` }))
+        ? await Promise.all(up.value.filter((t) => match(t.title) || match(t.vj ?? "")).slice(0, 60).map(async (t) => ({ ...(await upload(t, origin)), detailUrl: `${origin}/api/public/v1/${t.language}/title/${t.id}` })))
         : [],
     },
     120,
@@ -407,7 +428,13 @@ async function protectedMedia(request: Request, origin: string, kind: "movie" | 
   const incoming = new URL(request.url);
   const target = new URL(`${origin}/api/public/${kind}`);
   for (const [key, value] of incoming.searchParams) {
-    if (!["api_key", "token"].includes(key)) target.searchParams.append(key, value);
+    if (!["api_key", "token", "site", "v"].includes(key)) target.searchParams.append(key, value);
+  }
+  // Sealed addresses (?v=) are opened here; the caller never sees the real one.
+  if (incoming.searchParams.has("v")) {
+    const real = await openSealed(incoming.searchParams.get("v"));
+    if (!real) return fail("Invalid media link", 400);
+    target.searchParams.set("url", real);
   }
   // Run the site's own media handler in-process: on Cloudflare a Worker
   // fetching its own hostname fails with 522, which broke every API video link.
@@ -432,6 +459,18 @@ async function protectedMedia(request: Request, origin: string, kind: "movie" | 
   return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
+/** Posters and backdrops: no key (an <img> cannot send one), but only addresses this API sealed. */
+async function sealedImage(request: Request) {
+  const real = await openSealed(new URL(request.url).searchParams.get("v"));
+  if (!real) return fail("Invalid image link", 400);
+  const res = await fetch(real, { headers: { accept: "image/*" }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+  const type = res?.headers.get("content-type") ?? "";
+  if (!res?.ok || !type.startsWith("image/")) return fail("Image unavailable", 502);
+  return new Response(res.body, {
+    headers: { ...cors, "content-type": type, "cache-control": "public, max-age=604800, immutable", "x-content-type-options": "nosniff" },
+  });
+}
+
 function index(origin: string) {
   const b = `${origin}/api/public/v1`;
   return json({
@@ -439,12 +478,13 @@ function index(origin: string) {
     version: "v1",
     docs: `${origin}/doc`,
     auth: `Every endpoint below needs an API key from ${origin}/developer (paid developer plan): header 'Authorization: Bearer <key>' or 'X-API-Key: <key>', or query '?api_key=<key>'.`,
+    sites: `Calls are accepted only from whitelisted websites. Add your domain at ${origin}/developer (Allowed sites). Servers and apps send their domain in the 'X-Site' header.`,
     plans: `${origin}/developer`,
     endpoints: {
       search: `${b}/search?q=`,
-      moviebox: [`${b}/moviebox/home`, `${b}/moviebox/feed?page=0`, `${b}/moviebox/trending`, `${b}/moviebox/search?q=&page=1`, `${b}/moviebox/title/{id}`, `${b}/moviebox/sources/{id}?se=0&ep=0`, `${b}/moviebox/related/{id}`, `${b}/moviebox/genres`, `${b}/moviebox/browse?type=movie|series|anime&genre=Action&country=&year=&sort=Hottest&page=1`],
+      movies: [`${b}/movies/home`, `${b}/movies/feed?page=0`, `${b}/movies/trending`, `${b}/movies/search?q=&page=1`, `${b}/movies/title/{id}`, `${b}/movies/sources/{id}?se=0&ep=0`, `${b}/movies/related/{id}`, `${b}/movies/genres`, `${b}/movies/browse?type=movie|series|anime&genre=Action&country=&year=&sort=Hottest&page=1`],
       categories: [`${b}/categories`, `${b}/categories/{slug}?page=1`],
-      luganda: [`${b}/luganda?page=1`, `${b}/luganda/title/{id}`, `${b}/luganda/narabox?kind=movies&page=1`, `${b}/luganda/narabox/{movies|tv-shows}/{id}`, `${b}/luganda/catalog`],
+      luganda: [`${b}/luganda?page=1`, `${b}/luganda/title/{id}`, `${b}/luganda/vj?kind=movies&page=1`, `${b}/luganda/vj/{movies|series}/{id}`, `${b}/luganda/catalog`],
       luo: [`${b}/luo?page=1`, `${b}/luo/title/{id}`],
       teso: [`${b}/teso?page=1`, `${b}/teso/title/{id}`],
     },
@@ -461,6 +501,7 @@ export const Route = createFileRoute("/api/public/v1/$")({
         const parts = z.string().max(400).parse(params._splat ?? "").split("/").filter(Boolean).map(decodeURIComponent);
         try {
           const [area, ...rest] = parts;
+          if (area === "media" && rest[0] === "image") return await sealedImage(request);
           const access = await checkApiAccess(request, cors, origin);
           if (access.denied) return access.denied;
           if (!area) return index(origin);
@@ -476,8 +517,8 @@ export const Route = createFileRoute("/api/public/v1/$")({
               ? await search(url.searchParams, origin)
               : area === "categories"
                 ? await categories(rest, url.searchParams, origin)
-              : area === "moviebox"
-                ? await moviebox(rest, url.searchParams, origin)
+              : area === "movies" || area === "moviebox"
+                ? await movies(rest, url.searchParams, origin)
                 : (LANGS as readonly string[]).includes(area)
                   ? await library(area as (typeof LANGS)[number], rest, url.searchParams, origin)
                   : fail("Unknown endpoint", 404);

@@ -256,14 +256,14 @@ function Poster({ item, first }: { item: MixedTitle; first: boolean }) {
   return item.source === "upload" ? (
     <Link to="/luganda/$id" params={{ id: item.id }} aria-label={item.title} className="group block min-w-0" {...tour}>{body}</Link>
   ) : (
-    <Link to="/luganda/narabox/$kind/$id" params={{ kind: item.naraboxKind ?? "movies", id: item.id }} aria-label={item.title} className="group block min-w-0" {...tour}>{body}</Link>
+    <Link to="/luganda/vj/$kind/$id" params={{ kind: item.naraboxKind ?? "movies", id: item.id }} aria-label={item.title} className="group block min-w-0" {...tour}>{body}</Link>
   );
 }
 
 function titleLink(item: MixedTitle) {
   return item.source === "upload"
     ? ({ to: "/luganda/$id", params: { id: item.id } } as const)
-    : ({ to: "/luganda/narabox/$kind/$id", params: { kind: item.naraboxKind ?? "movies", id: item.id } } as const);
+    : ({ to: "/luganda/vj/$kind/$id", params: { kind: item.naraboxKind ?? "movies", id: item.id } } as const);
 }
 
 /** Two wide slides per view with dots, auto-advancing unless paused or reduced motion. */

@@ -85,10 +85,11 @@ export function resetApiTokenCache() {
 }
 
 /**
- * Access check for /api/public/v1 data endpoints.
- * - The admin token (Settings) is unlimited.
- * - Developer keys (Developer dashboard) need an active paid plan and are
- *   rate-limited per second and metered per month (see developer-api.ts).
+ * Access check for /api/public/v1.
+ * Order: a key must be sent → the admin's master switch → the key itself
+ * (admin-created keys are unlimited; developer keys need a paid plan and are
+ * metered) → the calling site must be whitelisted. Every call from a valid
+ * key is recorded per site for the admin dashboard.
  * Returns `denied` (error Response) or extra headers to add to the answer.
  */
 export async function checkApiAccess(
@@ -96,40 +97,76 @@ export async function checkApiAccess(
   headers: Record<string, string>,
   origin: string,
 ): Promise<{ denied: Response | null; headers: Record<string, string> }> {
-  const fail = (error: string, status: number, extra: Record<string, string> = {}) => ({
+  const fail = (error: string, status: number, extra: Record<string, string> = {}, code?: string) => ({
     denied: Response.json(
-      { ok: false, error, ...(status === 402 ? { code: error.startsWith("Developer trial or plan expired") ? "DEVELOPER_SUBSCRIPTION_EXPIRED" : "DEVELOPER_SUBSCRIPTION_REQUIRED", subscribe_url: `${origin}/developer` } : {}) },
+      {
+        ok: false,
+        error,
+        ...(code ? { code } : {}),
+        ...(status === 402 ? { code: error.startsWith("Developer trial or plan expired") ? "DEVELOPER_SUBSCRIPTION_EXPIRED" : "DEVELOPER_SUBSCRIPTION_REQUIRED", subscribe_url: `${origin}/developer` } : {}),
+      },
       { status, headers: { ...headers, ...extra, "cache-control": "no-store" } },
     ),
     headers: {},
   });
   const token = extractApiToken(request);
-  if (!token || token.length > 200) return fail("Missing API token — get one at " + origin + "/developer", 401);
+  if (!token) return fail("Missing API token — get one at " + origin + "/developer", 401);
+  if (token.length > 400) return fail("Invalid or missing API token", 401);
+
+  const ctl = await import("./api-control.server");
+  const { callingSite, cleanSite, notWhitelistedMessage, siteAllowed } = await import("./api-sites");
+  const control = await ctl.loadApiControl();
+  if (control && !control.enabled) {
+    return fail("The MOVIE MAX API is switched off by the administrator.", 503, { "retry-after": "300" }, "API_DISABLED");
+  }
+
+  const site = callingSite(request);
+  const own = ["movie-max.site", cleanSite(origin)].filter((s): s is string => !!s);
+  /** Whitelist gate; settings that cannot be read never lock out a valid key. */
+  const siteGate = async (keyName: string, extraSites: string[] | undefined) => {
+    if (!control || extraSites === undefined) return null;
+    // The site's own pages are trusted only when a browser says so (Origin/Referer);
+    // a typed X-Site or ?site= claiming to be this site is not enough.
+    const fromBrowser = cleanSite(request.headers.get("origin")) ?? cleanSite(request.headers.get("referer"));
+    const ok = siteAllowed(fromBrowser, own) || siteAllowed(site, [...control.sites, ...(extraSites ?? [])]);
+    await ctl.noteCaller(site, ok, keyName);
+    return ok ? null : { status: 403, error: notWhitelistedMessage(site) };
+  };
+  const admin = async (keyName: string) => {
+    const blocked = await siteGate(keyName, []);
+    if (blocked) return fail(blocked.error, blocked.status, {}, "SITE_NOT_WHITELISTED");
+    return { denied: null, headers: { "x-plan": "admin", "x-quota-limit": "unlimited" } };
+  };
+  const off = () => fail("This API key was deactivated by the administrator.", 401, {}, "KEY_DEACTIVATED");
 
   if (token.startsWith("mmx_adm_")) {
-    // Signed admin token: valid by signature alone, so it keeps working when
-    // the database read limit is reached; a readable stored hash still
-    // retires replaced tokens.
+    // Signed admin key: the signature proves it is ours, so it keeps working
+    // when the database cannot be read; a readable record decides whether the
+    // admin has switched it off.
     const { verifySignedKey } = await import("./api-signing.server");
     if (!(await verifySignedKey(token))) return fail("Invalid or missing API token", 401);
+    const saved = await ctl.adminKey(await sha256Hex(token));
+    if (saved) return saved.active ? admin(saved.name) : off();
+    if (saved === undefined) return admin("Admin key");
+    // Not in the key list: only the earlier single token may still pass.
     const stored = await getApiTokenHash();
-    if (stored === undefined || (await tokenMatches(token, stored))) {
-      return { denied: null, headers: { "x-plan": "admin", "x-quota-limit": "unlimited" } };
-    }
-    return fail("This API token was replaced — ask the site admin for the new one", 401);
+    if (control?.legacy === false) return off();
+    if (stored === undefined || (await tokenMatches(token, stored))) return admin("Earlier token");
+    return fail("This API token was replaced or deactivated — ask the site admin for a new one", 401);
   }
 
   if (token.startsWith("mmx_live_")) {
     const { checkDeveloperKey } = await import("./developer-api");
-    const r = await checkDeveloperKey(token, origin);
-    if (!r.ok) return fail(r.error, r.status, r.headers);
+    const r = await checkDeveloperKey(token, origin, async (uid, keyName) => siteGate(keyName, await ctl.developerSites(uid)));
+    if (!r.ok) return fail(r.error, r.status, r.headers, r.status === 403 ? "SITE_NOT_WHITELISTED" : undefined);
     return { denied: null, headers: r.headers };
   }
 
+  if (control?.legacy === false) return off();
   const hash = await getApiTokenHash();
-  if (await tokenMatches(token, hash ?? null)) return { denied: null, headers: { "x-plan": "admin", "x-quota-limit": "unlimited" } };
+  if (await tokenMatches(token, hash ?? null)) return admin("Earlier token");
   if (hash === undefined) {
-    return fail("This is an old-style API token that needs the database to check it, and the database is busy. Ask the site admin to press \"Replace token\" in Settings for a new token that always works.", 503, { "retry-after": "60" });
+    return fail("This is an old-style API token that needs the database to check it, and the database is busy. Ask the site admin for a new key that always works.", 503, { "retry-after": "60" });
   }
   return fail("Invalid or missing API token", 401);
 }

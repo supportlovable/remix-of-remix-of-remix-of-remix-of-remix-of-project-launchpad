@@ -22,7 +22,7 @@ export const naraboxTitles = () =>
       return [...movies.map((m) => ({ ...m, kind: "movies" as const })), ...shows.map((s) => ({ ...s, kind: "tv-shows" as const }))];
     }),
   );
-const nbPath = (t: NbRow) => `/luganda/narabox/${t.kind}/${t.id}`;
+const nbPath = (t: NbRow) => `/luganda/vj/${t.kind}/${t.id}`;
 const nbImages = (t: NbRow) => (t.thumbnail ? [{ loc: t.thumbnail, title: `${cleanNaraboxTitle(t.title)} — Luganda ${t.kind === "movies" ? "movie" : "series"}` }] : []);
 
 export const BASE_URL = "https://movie-max.site";

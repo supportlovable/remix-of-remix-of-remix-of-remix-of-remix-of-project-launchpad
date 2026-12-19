@@ -1,16 +1,16 @@
 # MOVIE MAX Content API — Developer Guide
 
-English (MovieBox) · Luganda (VJ) · Luo · Teso · Search · Play · Download · Subtitles
+English · Luganda (VJ) · Luo · Teso · Search · Play · Download · Subtitles
 
 Version 1 · Base address: `{{ORIGIN}}/api/public/v1`
 
 # 1. Overview
 
-This API lets another website or app show the full MOVIE MAX library: English movies and series (MovieBox), Luganda translated titles with their VJ, and the Luo, Luganda and Teso titles uploaded by MOVIE MAX admins. Everything — lists, details, search, playing, downloading and subtitles — is called **on {{HOST}}**. Your app never talks to MovieBox, Narabox or Firebase directly.
+This API lets another website or app show the full MOVIE MAX library: English movies and series, Luganda translated titles with their VJ, and the Luo, Luganda and Teso titles uploaded by MOVIE MAX admins. Everything — lists, details, search, playing, downloading and subtitles — is called **on {{HOST}}**. Your app never talks to any other service.
 
 - **Read-only:** every endpoint is `GET` and returns JSON (play/download links return video).
 - **API key required:** every data endpoint needs an API key from a paid developer plan (see section 2).
-- **Open to any site:** CORS allows every origin, so it works from a browser, a mobile app or a server.
+- **Whitelisted sites only:** the API answers only websites on the MOVIE MAX whitelist (see section 2.5). It works from a browser, a mobile app or a server once your site is added.
 - **One domain everywhere:** every `playUrl`, `downloadUrl` and subtitle link in the answers points back to `{{ORIGIN}}`.
 
 ## 1.1 Base address
@@ -19,7 +19,7 @@ This API lets another website or app show the full MOVIE MAX library: English mo
 {{ORIGIN}}/api/public/v1
 ```
 
-Opening the base address (no key needed) returns the list of every endpoint, already filled in with this domain.
+Opening the base address with your key returns the list of every endpoint, already filled in with this domain.
 
 ## 1.2 Response format
 
@@ -37,34 +37,35 @@ Every JSON answer has the same envelope:
 |---|---|
 | 200 | Success — read `data`. |
 | 400 | A parameter is missing or invalid (e.g. Missing q, Invalid id). |
-| 401 | The API key is missing or wrong. |
+| 401 | The API key is missing, wrong or was deactivated by the administrator (`code: KEY_DEACTIVATED`). |
+| 403 | The calling site is not on the whitelist (`code: SITE_NOT_WHITELISTED`) — see section 2.5. |
 | 402 | Your developer plan has ended — renew it in the dashboard. |
 | 429 | Too many requests this second, or the monthly quota is used up. |
 | 404 | Unknown endpoint or title not found. |
 | 502 | The upstream catalog is temporarily unavailable — retry after a few seconds. |
-| 503 | An old-style key could not be checked right now — create a new key (new keys never need the database). |
+| 503 | The API is switched off by the administrator (`code: API_DISABLED`), or an old-style key could not be checked right now — create a new key (new keys never need the database). |
 
 ## 1.3 All endpoints at a glance
 
 | Endpoint | What it returns |
 |---|---|
-| `/search?q=` | One search across English, Luganda (Narabox) and uploaded titles |
-| `/moviebox/home` | Home page: hero slides, all sections (rows), trending, coming soon |
-| `/moviebox/feed?page=0` | Endless "More from MovieBox" feed, page by page |
-| `/moviebox/trending` | Trending movies and series |
-| `/moviebox/search?q=&page=1` | English catalog search |
-| `/moviebox/title/{id}` | Full details: description, cast, seasons, country |
-| `/moviebox/sources/{id}?se=&ep=` | Every quality with play, download and subtitle links |
-| `/moviebox/related/{id}` | Similar titles |
-| `/moviebox/genres` | Real MovieBox filter values: types (movie, series, anime), genres, countries, years, sorts (ForYou, Hottest, Latest, Rating) |
-| `/moviebox/browse?type=series&genre=Comedy&country=Korea&year=2024&sort=Hottest&page=1&per_page=24` | Real MovieBox filtered browsing; each item has `detailUrl` and `sourcesUrl` |
+| `/search?q=` | One search across English, Luganda and uploaded titles |
+| `/movies/home` | Home page: hero slides, all sections (rows), trending, coming soon |
+| `/movies/feed?page=0` | Endless "More to watch" feed, page by page |
+| `/movies/trending` | Trending movies and series |
+| `/movies/search?q=&page=1` | English catalog search |
+| `/movies/title/{id}` | Full details: description, cast, seasons, country |
+| `/movies/sources/{id}?se=&ep=` | Every quality with play, download and subtitle links |
+| `/movies/related/{id}` | Similar titles |
+| `/movies/genres` | Filter values: types (movie, series, anime), genres, countries, years, sorts (ForYou, Hottest, Latest, Rating) |
+| `/movies/browse?type=series&genre=Comedy&country=Korea&year=2024&sort=Hottest&page=1&per_page=24` | Filtered browsing; each item has `detailUrl` and `sourcesUrl` |
 | `/categories` | MOVIE MAX categories (same as the website sidebar) |
 | `/categories/{slug}?page=1` | Titles in one MOVIE MAX category |
 | `/luganda`, `/luo`, `/teso` + `&genre=Action` | Filter our libraries by genre |
 | `/luganda?page=` | Luganda titles uploaded by MOVIE MAX admins |
 | `/luganda/title/{id}` | One uploaded Luganda title with episodes |
-| `/luganda/narabox?kind=movies&page=` | Luganda VJ catalog (movies or tv-shows), page by page |
-| `/luganda/narabox/{kind}/{id}` | One Luganda VJ title with play/download links and episodes |
+| `/luganda/vj?kind=movies&page=` | Luganda VJ catalog (movies or series), page by page |
+| `/luganda/vj/{kind}/{id}` | One Luganda VJ title with play/download links and episodes |
 | `/luganda/catalog` | The whole Luganda VJ catalog in one answer (posters only) |
 | `/luo?page=` · `/luo/title/{id}` | Luo titles and details |
 | `/teso?page=` · `/teso/title/{id}` | Teso titles and details |
@@ -90,10 +91,10 @@ Every data endpoint needs an **API key**. Keys are created in the **Developer da
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "{{ORIGIN}}/api/public/v1/moviebox/trending"
+  "{{ORIGIN}}/api/public/v1/movies/trending"
 ```
 
-- **Play, download and subtitle links** (`/api/public/movie`, `/api/public/stream`, `/api/public/subtitle`) that come back in answers work **without** the key and do not count against your quota, so they can go straight into `<video>`, `<track>` and `<a>` tags.
+- **Play, download and subtitle links** (`/api/public/v1/media/...`) that come back in answers need the key too. In `<video>`, `<track>` and `<a>` tags add `&api_key=YOUR_API_KEY` to the link. Poster and backdrop links (`/api/public/v1/media/image`) need no key.
 - Keep the key on your server when you can. If you must use it in browser code, anyone who views your page source can copy it — delete and re-create it in the dashboard if it leaks.
 
 ## 2.3 Plans
@@ -126,9 +127,40 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
 | Status | Error | What to do |
 |---|---|---|
 | 401 | Invalid or missing API token | Check the key, or create a new one |
+| 401 | This API key was deactivated | Ask the MOVIE MAX administrator |
+| 403 | Add whitelist … to MOVIE MAX | Add your site under Allowed sites (section 2.5) |
 | 402 | No active developer plan | Renew or buy a plan in the dashboard |
 | 429 | Rate limit | Wait 1 second and retry |
 | 429 | Monthly quota reached | Upgrade, or wait for the next month |
+
+## 2.5 Allowed sites (whitelist)
+
+The API only answers websites that are on the MOVIE MAX whitelist. A site that is not listed gets no lists, videos, downloads or subtitles.
+
+1. Open **Dashboard → Allowed sites** at `{{ORIGIN}}/developer`.
+2. Add your website's domain, e.g. `yourwebsite.com` (sub-domains such as `app.yourwebsite.com` are included).
+3. Wait up to a minute, then call the API from that site.
+
+How the API knows which site is calling:
+
+| Caller | What to do |
+|---|---|
+| Website (browser) | Nothing — the browser tells the API your site automatically. |
+| Server or mobile app | Send your whitelisted domain in the `X-Site` header (or `?site=yourwebsite.com`). |
+
+```bash
+curl -H "Authorization: Bearer YOUR_API_KEY" -H "X-Site: yourwebsite.com" \
+  "{{ORIGIN}}/api/public/v1/movies/trending"
+```
+
+A site that is not whitelisted receives:
+
+```json
+{ "ok": false, "code": "SITE_NOT_WHITELISTED",
+  "error": "Add whitelist yourwebsite.com to MOVIE MAX — this site is not authorised to use the API." }
+```
+
+The administrator can also switch off a single key (`401`, `KEY_DEACTIVATED`) or the whole API (`503`, `API_DISABLED`). Keys that were already in use stop working too.
 
 # 3. Search
 
@@ -147,26 +179,26 @@ GET {{ORIGIN}}/api/public/v1/search?q=love
   "ok": true,
   "data": {
     "query": "love",
-    "moviebox": [ { "id": "777059274332718120", "title": "Love", "type": "movie", "year": "2015", "poster": "https://...", ... } ],
+    "movies": [ { "id": "777059274332718120", "title": "Love", "type": "movie", "year": "2015", "poster": "https://...", ... } ],
     "luganda": [ { "id": 2656, "kind": "movie", "title": "...", "poster": "https://...", "vj": "Vj mark",
-                   "detailUrl": "{{ORIGIN}}/api/public/v1/luganda/narabox/movies/2656" } ],
+                   "detailUrl": "{{ORIGIN}}/api/public/v1/luganda/vj/movies/2656" } ],
     "uploads": [ { "id": "abc123", "language": "luo", "title": "...",
-                   "playUrl": "{{ORIGIN}}/api/public/stream?url=...",
+                   "playUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...",
                    "detailUrl": "{{ORIGIN}}/api/public/v1/luo/title/abc123" } ]
   }
 }
 ```
 
-# 4. English — MovieBox
+# 4. English — Movies & series
 
-MovieBox titles use long numeric ids (e.g. `8906247916759695608`). `type` is `movie` or `series`.
+English titles use long numeric ids (e.g. `8906247916759695608`). `type` is `movie` or `series`.
 
 ## 4.1 Catalog item (used in every list)
 
 | Field | Type | Description |
 |---|---|---|
-| id | string | MovieBox subject id — use it for title / sources / related. |
-| title | string | Title as shown on MovieBox. |
+| id | string | Title id — use it for title / sources / related. |
+| title | string | Title. |
 | type | "movie" \| "series" | Movie or series. |
 | year | string \| null | Release year. |
 | poster | string \| null | Portrait poster (400 px wide). |
@@ -178,9 +210,9 @@ MovieBox titles use long numeric ids (e.g. `8906247916759695608`). `type` is `mo
 
 ## 4.2 Home
 
-**GET `/api/public/v1/moviebox/home`**
+**GET `/api/public/v1/movies/home`**
 
-The same home page MovieBox's website shows: hero slides, every section, trending and coming soon. Cached 5 minutes.
+The MOVIE MAX home page: hero slides, every section, trending and coming soon. Cached 5 minutes.
 
 ```json
 { "ok": true, "data": {
@@ -196,7 +228,7 @@ The same home page MovieBox's website shows: hero slides, every section, trendin
 
 ## 4.3 Endless feed
 
-**GET `/api/public/v1/moviebox/feed?page={n}`**
+**GET `/api/public/v1/movies/feed?page={n}`**
 
 Endless feed for the bottom of the home page. Start with `page=0`, then request `nextPage` until it is `null`.
 
@@ -210,7 +242,7 @@ Endless feed for the bottom of the home page. Start with `page=0`, then request 
 
 ## 4.4 Trending
 
-**GET `/api/public/v1/moviebox/trending`**
+**GET `/api/public/v1/movies/trending`**
 
 Trending movies and series merged from the home, movie and series tabs.
 
@@ -220,7 +252,7 @@ Trending movies and series merged from the home, movie and series tabs.
 
 ## 4.5 English search
 
-**GET `/api/public/v1/moviebox/search?q={text}&page={n}`**
+**GET `/api/public/v1/movies/search?q={text}&page={n}`**
 
 | Parameter | Where | Required | Description |
 |---|---|---|---|
@@ -228,14 +260,14 @@ Trending movies and series merged from the home, movie and series tabs.
 | page | query | no | Page, default 1. |
 
 ```json
-GET {{ORIGIN}}/api/public/v1/moviebox/search?q=avatar
+GET {{ORIGIN}}/api/public/v1/movies/search?q=avatar
 
 { "ok": true, "data": [ { "id": "8906247916759695608", "title": "Avatar", "type": "movie", "year": "2009", ... } ] }
 ```
 
 ## 4.6 Title details
 
-**GET `/api/public/v1/moviebox/title/{id}`**
+**GET `/api/public/v1/movies/title/{id}`**
 
 Full details of one title. `{id}` may be the numeric id or a MOVIE MAX watch link name such as `avatar-2009-movie`. For series, `seasons` tells you how many episodes each season has.
 
@@ -258,26 +290,26 @@ Full details of one title. `{id}` may be the numeric id or a MOVIE MAX watch lin
 
 ## 4.7 Sources (play & download)
 
-**GET `/api/public/v1/moviebox/sources/{id}?se={season}&ep={episode}`**
+**GET `/api/public/v1/movies/sources/{id}?se={season}&ep={episode}`**
 
 Every available quality of the full movie or episode, best first. Each one carries ready-to-use links on {{HOST}}: `playUrl` for a video player, `downloadUrl` to save the file, and subtitle links. Player `url` is WebVTT; `vttDownloadUrl` and `srtDownloadUrl` download either format. For movies leave `se`/`ep` out; for series pass both.
 
 | Parameter | Where | Required | Description |
 |---|---|---|---|
-| id | path | yes | Numeric MovieBox id. |
+| id | path | yes | Numeric title id. |
 | se | query | series | Season number (0 or omit for movies). |
 | ep | query | series | Episode number. |
 | detailPath | query | no | Value from /title — speeds up the lookup. |
 | title | query | no | Used for download file names. |
 
 ```json
-GET {{ORIGIN}}/api/public/v1/moviebox/sources/2190807691784770592?se=1&ep=1
+GET {{ORIGIN}}/api/public/v1/movies/sources/2190807691784770592?se=1&ep=1
 
 { "ok": true, "data": [ {
   "resourceId": "6484813154554889304", "resolution": 1080, "codec": "h264",
   "bytes": 644380485, "size": "615 MB", "promo": false,
-  "playUrl": "{{ORIGIN}}/api/public/movie?subjectId=...&se=1&ep=1&resourceId=...&res=1080&detailPath=...",
-  "downloadUrl": "{{ORIGIN}}/api/public/movie?...&dl=Lucifer-S1E1-1080p.mp4",
+  "playUrl": "{{ORIGIN}}/api/public/v1/media/movie?subjectId=...&se=1&ep=1&resourceId=...&res=1080&detailPath=...",
+  "downloadUrl": "{{ORIGIN}}/api/public/v1/media/movie?...&dl=Lucifer-S1E1-1080p.mp4",
   "subtitles": [ { "label": "English",
                    "url": "{{ORIGIN}}/api/public/v1/media/subtitle?url=...",
                    "downloadUrl": "{{ORIGIN}}/api/public/v1/media/subtitle?url=...&format=vtt&dl=Lucifer-English.vtt",
@@ -286,18 +318,18 @@ GET {{ORIGIN}}/api/public/v1/moviebox/sources/2190807691784770592?se=1&ep=1
 }, { "resolution": 720, ... }, { "resolution": 480, ... } ] }
 ```
 
-- **promo:** MovieBox sometimes lists a short "upgrade your app" clip. Entries with `promo: true` should not be used in your player.
+- **promo:** a quality is sometimes a short promotional clip. Entries with `promo: true` should not be used in your player.
 - **Links stay valid:** `playUrl` and `downloadUrl` do not expire. Each time they are opened, the server fetches a fresh signed file, so long viewing sessions and resumed downloads keep working.
 
 ## 4.8 Related titles
 
-**GET `/api/public/v1/moviebox/related/{id}`**
+**GET `/api/public/v1/movies/related/{id}`**
 
 Titles similar to this one (same genre and type).
 
 | Parameter | Where | Required | Description |
 |---|---|---|---|
-| id | path | yes | Numeric MovieBox id. |
+| id | path | yes | Numeric title id. |
 
 ```json
 { "ok": true, "data": [ CatalogItem, ... ] }
@@ -305,31 +337,31 @@ Titles similar to this one (same genre and type).
 
 # 5. Luganda
 
-Luganda content has two sources, both available here: the **Luganda VJ catalog** (Narabox — translated movies and series with a VJ name) and **titles MOVIE MAX admins upload**.
+Luganda content has two sources, both available here: the **Luganda VJ catalog** (translated movies and series with a VJ name) and **titles MOVIE MAX admins upload**.
 
-## 5.1 Luganda VJ catalog (Narabox)
+## 5.1 Luganda VJ catalog
 
-**GET `/api/public/v1/luganda/narabox?kind={movies|tv-shows}&page={n}&per_page={n}`**
+**GET `/api/public/v1/luganda/vj?kind={movies|series}&page={n}&per_page={n}`**
 
 Newest first. Movies include `playUrl`/`downloadUrl`; series include their episodes when you open the detail.
 
 | Parameter | Where | Required | Description |
 |---|---|---|---|
-| kind | query | no | movies (default) or tv-shows. |
+| kind | query | no | movies (default) or series. |
 | page | query | no | Page, default 1. |
 | per_page | query | no | 1–100, default 50. |
 
 ```json
 { "ok": true, "data": {
   "items": [ {
-    "id": 2656, "source": "narabox", "kind": "movie",
+    "id": 2656, "source": "luganda-vj", "kind": "movie",
     "title": "Opportunity Knocks", "originalTitle": "Opportunity Knocks - VJ Mark",
     "slug": "opportunity-knocks-vj-mark-vj-mark", "description": "Eddie and Lou are ...",
-    "poster": "https://...", "backdrop": "https://...", "rating": null,
+    "poster": "{{ORIGIN}}/api/public/v1/media/image?v=...", "backdrop": "{{ORIGIN}}/api/public/v1/media/image?v=...", "rating": null,
     "year": "1990", "releaseDate": "1990-...", "vj": "Vj mark", "genre": ["Comedy"],
     "createdAt": "2026-11-14T11:33:36+03:00",
-    "playUrl": "{{ORIGIN}}/api/public/stream?url=...",
-    "downloadUrl": "{{ORIGIN}}/api/public/stream?url=...&dl=Opportunity-Knocks.mp4"
+    "playUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...",
+    "downloadUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...&dl=Opportunity-Knocks.mp4"
   } ],
   "meta": { "current_page": 1, "last_page": 73, "per_page": 50, "total": 3600 }
 } }
@@ -337,21 +369,21 @@ Newest first. Movies include `playUrl`/`downloadUrl`; series include their episo
 
 ## 5.2 One Luganda VJ title
 
-**GET `/api/public/v1/luganda/narabox/{kind}/{id}`**
+**GET `/api/public/v1/luganda/vj/{kind}/{id}`**
 
 For series, `seasons[].episodes[]` each carry their own `playUrl` and `downloadUrl` (an episode without a video has `null` links).
 
 | Parameter | Where | Required | Description |
 |---|---|---|---|
-| kind | path | yes | movies or tv-shows. |
-| id | path | yes | Numeric Narabox id. |
+| kind | path | yes | movies or series. |
+| id | path | yes | Numeric id from the list. |
 
 ```json
 { "ok": true, "data": { "id": 109, "kind": "series", "title": "If Wishes Could Kill", "vj": "...",
   "seasons": [ { "season": 1, "title": "Season 1",
     "episodes": [ { "id": 5501, "episode": 1, "title": "Episode 1",
-      "playUrl": "{{ORIGIN}}/api/public/stream?url=...",
-      "downloadUrl": "{{ORIGIN}}/api/public/stream?url=...&dl=..." } ] } ] } }
+      "playUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...",
+      "downloadUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...&dl=..." } ] } ] } }
 ```
 
 ## 5.3 Whole Luganda VJ catalog
@@ -364,7 +396,7 @@ The whole Luganda VJ catalog in one answer — light cards (poster, VJ, genre, y
 { "ok": true, "data": {
   "movies": [ { "id": 2656, "kind": "movie", "title": "Opportunity Knocks", "poster": "https://...", "vj": "Vj mark",
                 "genre": ["Comedy"], "year": "1990",
-                "detailUrl": "{{ORIGIN}}/api/public/v1/luganda/narabox/movies/2656" } ],
+                "detailUrl": "{{ORIGIN}}/api/public/v1/luganda/vj/movies/2656" } ],
   "series": [ ... ]
 } }
 ```
@@ -398,8 +430,8 @@ GET {{ORIGIN}}/api/public/v1/luo?page=1&per_page=20
     "title": "...", "description": "...", "poster": "https://...", "backdrop": "https://...",
     "vj": "VJ ...", "genre": "Action", "year": 2025, "latest": true,
     "createdAt": "2026-11-10T09:12:00.000Z",
-    "playUrl": "{{ORIGIN}}/api/public/stream?url=...",
-    "downloadUrl": "{{ORIGIN}}/api/public/stream?url=...&dl=Title.mp4"
+    "playUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...",
+    "downloadUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...&dl=Title.mp4"
   } ],
   "page": 1, "perPage": 20, "total": 134, "lastPage": 7
 } }
@@ -421,33 +453,33 @@ One uploaded title plus its episodes (series), sorted by season and episode.
 ```json
 { "ok": true, "data": { "...": "same fields as the list",
   "episodes": [ { "id": "e1", "season": 1, "episode": 1, "name": "Episode 1",
-    "playUrl": "{{ORIGIN}}/api/public/stream?url=...", "downloadUrl": "..." } ] } }
+    "playUrl": "{{ORIGIN}}/api/public/v1/media/stream?v=...", "downloadUrl": "..." } ] } }
 ```
 
 # 7. Playing, downloading & subtitles
 
-You never build these links yourself — copy them from the answers above. They all live on {{HOST}} and need no token:
+You never build these links yourself — copy them from the answers above. They all live on {{HOST}}, need your API key (add `&api_key=YOUR_API_KEY` when a tag cannot send headers) and only work on your allowed sites:
 
 | Link | Used for | Notes |
 |---|---|---|
-| `/api/public/movie?...` | English (MovieBox) play & download | Supports seeking (Range requests). `&dl=name.mp4` makes the browser download it. |
-| `/api/public/stream?url=...` | Luganda VJ, Luo, Teso play & download | Supports seeking. `&dl=name.mp4` downloads. `&probe=1` returns `{ size, type }` without downloading. |
-| `/api/public/subtitle?url=...` | MovieBox subtitles | Defaults to WebVTT for HTML `<track>`. Add `&format=srt` for SubRip or `&format=vtt` for WebVTT; `&dl=name.srt` / `&dl=name.vtt` downloads the selected format. |
+| `/api/public/v1/media/movie?...` | English play & download | Supports seeking (Range requests). `&dl=name.mp4` makes the browser download it. |
+| `/api/public/v1/media/stream?v=...` | Luganda VJ, Luo, Teso play & download | Supports seeking. `&dl=name.mp4` downloads. `&probe=1` returns `{ size, type }` without downloading. |
+| `/api/public/v1/media/subtitle?url=...` | English subtitles | Defaults to WebVTT for HTML `<track>`. Add `&format=srt` for SubRip or `&format=vtt` for WebVTT; `&dl=name.srt` / `&dl=name.vtt` downloads the selected format. |
 
 ## 7.1 HTML player example
 
 ```html
 <video controls playsinline width="100%" crossorigin="anonymous"
-  src="{{ORIGIN}}/api/public/movie?subjectId=...&resourceId=...&res=1080">
+  src="{{ORIGIN}}/api/public/v1/media/movie?subjectId=...&resourceId=...&res=1080&api_key=YOUR_API_KEY">
   <track kind="subtitles" label="English" srclang="en" default
-    src="{{ORIGIN}}/api/public/subtitle?url=..." />
+    src="{{ORIGIN}}/api/public/v1/media/subtitle?url=...&api_key=YOUR_API_KEY" />
 </video>
 ```
 
 ## 7.2 Download button example
 
 ```html
-<a href="{{ORIGIN}}/api/public/movie?...&dl=Avatar-1080p.mp4">Download 1080p (4.83 GB)</a>
+<a href="{{ORIGIN}}/api/public/v1/media/movie?...&dl=Avatar-1080p.mp4&api_key=YOUR_API_KEY">Download 1080p (4.83 GB)</a>
 ```
 
 Opening a `downloadUrl` hands the file to the browser's own download manager, exactly like the MOVIE MAX site.
@@ -461,6 +493,7 @@ const API = "{{ORIGIN}}/api/public/v1";
 const TOKEN = "YOUR_API_KEY"; // from {{ORIGIN}}/developer
 
 async function api(path) {
+  // In Node or an app also send your whitelisted site: "X-Site": "yourwebsite.com"
   const res = await fetch(API + path, { headers: { Authorization: `Bearer ${TOKEN}` } });
   const body = await res.json();
   if (!body.ok) throw new Error(body.error);
@@ -468,23 +501,23 @@ async function api(path) {
 }
 
 // Home page
-const home = await api("/moviebox/home");
+const home = await api("/movies/home");
 home.rows.forEach((row) => console.log(row.title, row.items.length));
 
 // Search everything
 const results = await api("/search?q=" + encodeURIComponent("john wick"));
 
 // Play a movie: best non-promo quality
-const movie = results.moviebox[0];
-const sources = await api(`/moviebox/sources/${movie.id}`);
+const movie = results.movies[0];
+const sources = await api(`/movies/sources/${movie.id}`);
 const best = sources.find((s) => !s.promo);
-document.querySelector("video").src = best.playUrl;
+document.querySelector("video").src = best.playUrl + "&api_key=" + TOKEN;
 
 // Play episode 3 of season 1
-const ep = await api(`/moviebox/sources/${seriesId}?se=1&ep=3`);
+const ep = await api(`/movies/sources/${seriesId}?se=1&ep=3`);
 
 // Luganda VJ movies, page 1
-const lug = await api("/luganda/narabox?kind=movies&page=1");
+const lug = await api("/luganda/vj?kind=movies&page=1");
 
 // Luo uploads
 const luo = await api("/luo?page=1");
@@ -494,8 +527,8 @@ const luo = await api("/luo?page=1");
 
 ```php
 $api = "{{ORIGIN}}/api/public/v1";
-$ctx = stream_context_create(["http" => ["header" => "Authorization: Bearer YOUR_API_KEY"]]);
-$data = json_decode(file_get_contents("$api/moviebox/trending", false, $ctx), true);
+$ctx = stream_context_create(["http" => ["header" => "Authorization: Bearer YOUR_API_KEY\r\nX-Site: yourwebsite.com"]]);
+$data = json_decode(file_get_contents("$api/movies/trending", false, $ctx), true);
 foreach ($data["data"] as $item) {
   echo $item["title"] . " (" . $item["year"] . ")\n";
 }
@@ -507,9 +540,9 @@ foreach ($data["data"] as $item) {
 import requests
 
 API = "{{ORIGIN}}/api/public/v1"
-HEADERS = {"Authorization": "Bearer YOUR_API_KEY"}
+HEADERS = {"Authorization": "Bearer YOUR_API_KEY", "X-Site": "yourwebsite.com"}
 
-trending = requests.get(f"{API}/moviebox/trending", headers=HEADERS).json()["data"]
+trending = requests.get(f"{API}/movies/trending", headers=HEADERS).json()["data"]
 for item in trending:
     print(item["title"], item["year"])
 ```
@@ -518,18 +551,18 @@ for item in trending:
 
 | Screen on your other site | Call |
 |---|---|
-| Home page | `/moviebox/home` + `/moviebox/feed?page=0…` for endless scroll + `/luganda?page=1` and `/luo?page=1` rows |
-| English movies / series | `/moviebox/home` rows, `/moviebox/trending` |
+| Home page | `/movies/home` + `/movies/feed?page=0…` for endless scroll + `/luganda?page=1` and `/luo?page=1` rows |
+| English movies / series | `/movies/home` rows, `/movies/trending` |
 | Luganda page | `/luganda/catalog` (filter by VJ/genre yourself) + `/luganda?page=1` |
 | Luo page / Teso page | `/luo?page=1` / `/teso?page=1` |
 | Search page | `/search?q=` |
-| Title page | `/moviebox/title/{id}` + `/moviebox/related/{id}` (English) or the Luganda/Luo detail endpoint |
-| Watch page | `/moviebox/sources/{id}?se=&ep=` → `playUrl` + `subtitles` |
+| Title page | `/movies/title/{id}` + `/movies/related/{id}` (English) or the Luganda/Luo detail endpoint |
+| Watch page | `/movies/sources/{id}?se=&ep=` → `playUrl` + `subtitles` |
 
 # 9. Limits & good practice
 
 - **Caching:** answers can be cached (home/search 5 min, titles 10 min, uploads 2 min, sources 20 s). Cache on your side too and avoid calling on every keystroke — wait until the user stops typing.
-- **Sources:** fetch `/moviebox/sources` when the user presses Play, not for every poster.
+- **Sources:** fetch `/movies/sources` when the user presses Play, not for every poster.
 - **Uploads (Luo/Luganda/Teso):** these come from the MOVIE MAX database, which has a free daily read limit. The API keeps the last good copy, but if the limit is reached before any copy exists, the endpoint returns an error until the limit resets.
 - **Images:** poster and backdrop links point to the providers' image servers and can be used directly in `<img>` tags.
 - **Not included:** sign-in, subscriptions, payments, likes and admin actions stay on MOVIE MAX and are not part of this API.

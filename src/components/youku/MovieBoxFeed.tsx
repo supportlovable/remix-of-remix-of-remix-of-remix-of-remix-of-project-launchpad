@@ -31,8 +31,8 @@ export function MovieBoxFeed() {
     return () => observer.disconnect();
   }, [hasNextPage, isFetching, isError, fetchNextPage]);
   const items = uniqueHomeFeed(feed.data?.pages ?? []).filter((item) => !isAdultItem(item));
-  return <section aria-label="More from MovieBox" className="mt-8 pr-3 sm:pr-4 lg:pr-8">
-    <h2 className="mb-3 text-lg font-bold text-foreground">More from MovieBox</h2>
+  return <section aria-label="More to watch" className="mt-8 pr-3 sm:pr-4 lg:pr-8">
+    <h2 className="mb-3 text-lg font-bold text-foreground">More to watch</h2>
     <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
       {items.map((item) => <MediaCard key={item.id} item={item} block />)}
     </div>
