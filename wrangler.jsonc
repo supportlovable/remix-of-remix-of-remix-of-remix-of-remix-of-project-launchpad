@@ -15,9 +15,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "moviemaxwebv33",
   "main": "dist/server/index.mjs",
-  // Build before deploying, so `npx wrangler deploy` works even when the
-  // Cloudflare build command is left empty.
-  "build": { "command": "npm run build" },
+  // Cloudflare runs `bun run build` before `wrangler deploy`. Do not add a
+  // custom build here: Nitro inherits it into the generated config and Wrangler
+  // would rebuild the output while it is preparing the deployment.
   "compatibility_date": "2026-09-03",
   "compatibility_flags": ["nodejs_compat"],
   "no_bundle": true,

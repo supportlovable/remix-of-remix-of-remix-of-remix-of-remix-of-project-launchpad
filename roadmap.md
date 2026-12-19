@@ -1,5 +1,9 @@
 # Tasks
 
+## Deployment repair
+- [x] Remove the inherited duplicate build, align Cloudflare output paths, exclude the browser-only decoder from server files, and verify a production build and deployment dry run (compressed upload reduced from 6,223 to 2,609 KiB).
+- [ ] Retry the live Cloudflare deployment from the latest commit; the uploaded log ended before its final failure, and only a local deployment dry run was possible here.
+
 ## Current payment switch
 - [x] Switch new Uganda mobile money payments to Relworx in the site.
 - [ ] Relworx payments: the live Railway service still accepts only the old Firebase sign-in (answers "Sign in again" to movie-max-2027 accounts). Waits on the owner redeploying `railway-relworx/function.ts` on Railway.

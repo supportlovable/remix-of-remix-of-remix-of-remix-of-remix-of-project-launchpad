@@ -4,12 +4,17 @@
  */
 import { createElement, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { createClientOnlyFn } from "@tanstack/react-start";
+
+// The player includes a large decoder used only by the browser. An explicit
+// boundary keeps it out of the Worker while preserving the lazy browser load.
+const loadMoviPlayer = createClientOnlyFn(() => import("movi-player/element"));
 
 export function MoviVideo({ src, poster, className }: { src: string; poster?: string | undefined; className?: string | undefined }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    import("movi-player/element").then(() => alive && setReady(true)).catch(() => alive && setReady(true));
+    loadMoviPlayer().then(() => alive && setReady(true)).catch(() => alive && setReady(true));
     return () => {
       alive = false;
     };

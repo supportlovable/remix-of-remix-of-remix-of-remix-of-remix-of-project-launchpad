@@ -36,5 +36,12 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  nitro: { preset },
+  nitro: {
+    preset,
+    // Use the same paths in independent Cloudflare builds and Lovable builds.
+    // Wrangler deploys Nitro's generated config without rebuilding these files.
+    ...(preset === "cloudflare-module"
+      ? { output: { dir: "dist", serverDir: "dist/server", publicDir: "dist/client" } }
+      : {}),
+  },
 });
