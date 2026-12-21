@@ -93,10 +93,10 @@ describe("developer key check", () => {
     const token = newApiToken();
     const hash = await sha256Hex(token);
     const orig = globalThis.fetch;
-    globalThis.fetch = (async () => Response.json({ fields: { value: { mapValue: { fields: { hash: { stringValue: hash } } } } } })) as typeof fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => String(input).includes("/luo_subscriptions/") ? new Response("{}", { status: 404 }) : Response.json({ fields: { value: { mapValue: { fields: { hash: { stringValue: hash } } } } } })) as typeof fetch;
     try {
       resetApiTokenCache();
-      const req = new Request("https://x.site/api/public/v1/luo", { headers: { authorization: `Bearer ${token}` } });
+      const req = new Request("https://x.site/api/public/v1/luo", { headers: { authorization: `Bearer ${token}`, origin: "https://x.site" } });
       for (let i = 0; i < 50; i++) expect((await checkApiAccess(req, {}, "https://x.site")).denied).toBeNull();
     } finally {
       globalThis.fetch = orig;

@@ -32,12 +32,12 @@ describe("API access check", () => {
     const token = newApiToken();
     const hash = await sha256Hex(token);
     const orig = globalThis.fetch;
-    globalThis.fetch = (async () =>
+    globalThis.fetch = (async (input: RequestInfo | URL) => String(input).includes("/luo_subscriptions/") ? new Response("{}", { status: 404 }) :
       Response.json({ fields: { value: { mapValue: { fields: { hash: { stringValue: hash } } } } } })) as typeof fetch;
     try {
       resetApiTokenCache();
       const url = "https://x.site/api/public/v1/luo";
-      expect((await checkApiAccess(req(url, { authorization: `Bearer ${token}` }), {}, "https://x.site")).denied).toBeNull();
+      expect((await checkApiAccess(req(url, { authorization: `Bearer ${token}`, origin: "https://x.site" }), {}, "https://x.site")).denied).toBeNull();
       expect((await checkApiAccess(req(url, { authorization: "Bearer wrong" }), {}, "https://x.site")).denied?.status).toBe(401);
       expect((await checkApiAccess(req(url), {}, "https://x.site")).denied?.status).toBe(401);
     } finally {

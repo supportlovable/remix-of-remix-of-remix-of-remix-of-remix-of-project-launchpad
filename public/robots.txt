@@ -1,4 +1,5 @@
-# MOVIE MAX — open to every search engine, social network, AI agent and crawler.
+# MOVIE MAX — public browsing and search indexing; AI collection is not authorised.
+# Robots directives are voluntary; request checks provide a separate blocking layer.
 User-agent: *
 Allow: /
 Disallow: /admin
@@ -50,31 +51,70 @@ User-agent: Pinterestbot
 Allow: /
 
 User-agent: GPTBot
-Allow: /
+Disallow: /
 
 User-agent: ChatGPT-User
-Allow: /
+Disallow: /
 
 User-agent: OAI-SearchBot
-Allow: /
+Disallow: /
 
 User-agent: ClaudeBot
-Allow: /
+Disallow: /
 
 User-agent: Claude-Web
-Allow: /
+Disallow: /
 
 User-agent: PerplexityBot
-Allow: /
+Disallow: /
 
 User-agent: Google-Extended
-Allow: /
+Disallow: /
 
 User-agent: CCBot
-Allow: /
+Disallow: /
 
 User-agent: Amazonbot
-Allow: /
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: Perplexity-User
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: cohere-training-data-crawler
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Firecrawl
+Disallow: /
+
+User-agent: HTTrack
+Disallow: /
+
+User-agent: Scrapy
+Disallow: /
+
+User-agent: SiteSucker
+Disallow: /
+
+User-agent: WebCopier
+Disallow: /
 
 Sitemap: https://movie-max.site/sitemap.xml
 Sitemap: https://movie-max.site/sitemap-pages.xml

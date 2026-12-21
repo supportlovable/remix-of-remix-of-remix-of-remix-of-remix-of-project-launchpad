@@ -141,7 +141,8 @@ async function lookupKey(hash: string): Promise<KeyDoc | null | undefined> {
       return doc;
     }
   } catch {
-    // A legacy key may still be checked below.
+    // A failed modern read must not bypass a modern key's revocation.
+    return undefined;
   }
   try {
     const d = await fsGet(`api_keys/${hash}`);
@@ -149,7 +150,7 @@ async function lookupKey(hash: string): Promise<KeyDoc | null | undefined> {
     keyCache.set(hash, { at: Date.now(), doc });
     return doc;
   } catch {
-    return hit ? hit.doc : undefined;
+    return undefined;
   }
 }
 
@@ -166,13 +167,13 @@ export async function userSubscriptions(uid: string, fresh = false): Promise<Dev
       // Existing signed keys can use their embedded expiry below.
     }
     const legacy = await fsWhere('api_subscriptions', 'user_id', uid).catch(() => null);
-    if (!legacy && !saved) return hit?.subs;
+    if (!legacy && !saved) return undefined;
     saved ??= [];
     const subs = [...saved, ...(legacy ?? []) as unknown as DevSubscription[]];
     subCache.set(uid, { at: Date.now(), subs });
     return subs;
   } catch {
-    return hit?.subs;
+    return undefined;
   }
 }
 
@@ -265,11 +266,7 @@ export async function checkDeveloperKey(
   const key = await lookupKey(hash);
   let uid: string;
   if (key === undefined) {
-    // Database unreadable (daily read limit): a signed key carries its owner, plan and expiry.
-    if (!payload) {
-      return { ok: false, status: 503, error: `This is an old-style API key that needs the database to check it, and the database is busy. Create a new key at ${origin}/developer — new keys always work.`, headers: { "retry-after": "60" } };
-    }
-    uid = payload.u;
+    return { ok: false, status: 503, error: "API key permissions could not be verified — retry shortly", headers: { "retry-after": "60" } };
   } else {
     if (!key || key.revoked) return { ok: false, status: 401, error: "Invalid or missing API token", headers: {} };
     uid = key.user_id;
@@ -282,9 +279,7 @@ export async function checkDeveloperKey(
   let plan: DevPlan | null = null;
   if (subs !== undefined) {
     plan = activeDevPlan(subs)?.plan ?? null;
-  } else if (payload && payload.u === uid && (payload.e == null || payload.e > Date.now())) {
-    plan = devPlan(payload.p);
-  } else if (!payload) {
+  } else {
     return { ok: false, status: 503, error: "Plan could not be checked — retry shortly", headers: { "retry-after": "60" } };
   }
   if (!plan) {

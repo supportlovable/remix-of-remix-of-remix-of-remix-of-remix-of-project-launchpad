@@ -43,7 +43,7 @@ Every JSON answer has the same envelope:
 | 429 | Too many requests this second, or the monthly quota is used up. |
 | 404 | Unknown endpoint or title not found. |
 | 502 | The upstream catalog is temporarily unavailable — retry after a few seconds. |
-| 503 | The API is switched off by the administrator (`code: API_DISABLED`), or an old-style key could not be checked right now — create a new key (new keys never need the database). |
+| 503 | The API is switched off (`code: API_DISABLED`), or current key, plan or site permissions cannot be verified. Retry shortly; no data or media is served while permission checks are unavailable. |
 
 ## 1.3 All endpoints at a glance
 
@@ -161,6 +161,10 @@ A site that is not whitelisted receives:
 ```
 
 The administrator can also switch off a single key (`401`, `KEY_DEACTIVATED`) or the whole API (`503`, `API_DISABLED`). Keys that were already in use stop working too.
+
+Permission checks use short caches (up to 60 seconds). Once those expire, unavailable permission storage returns `503` rather than accepting an old permission. Deactivation can therefore take up to a minute across running instances. Known AI crawlers and website-copying tools receive `403` on read requests.
+
+**Security limits:** a server can forge `Origin`, `Referer` or `X-Site`, and a browser-visible key can be copied. A domain label is not proof of ownership; whitelist checks and caller statistics do not guarantee a caller's real identity. Never share keys. These checks do not hide browser network requests or prevent all copying of public pages.
 
 # 3. Search
 

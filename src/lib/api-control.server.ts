@@ -16,7 +16,7 @@ const DEFAULT: ApiControl = { enabled: true, sites: [], legacy: true };
 
 let control: { at: number; value: ApiControl } | null = null;
 
-/** Current settings; `undefined` when they cannot be read and were never read before. */
+/** Only fresh settings authorize access; an outage must not preserve old permissions. */
 export async function loadApiControl(fresh = false): Promise<ApiControl | undefined> {
   if (!fresh && control && Date.now() - control.at < TTL) return control.value;
   try {
@@ -27,7 +27,7 @@ export async function loadApiControl(fresh = false): Promise<ApiControl | undefi
     control = { at: Date.now(), value };
     return value;
   } catch {
-    return control?.value;
+    return undefined;
   }
 }
 
@@ -64,7 +64,7 @@ export async function adminKey(hash: string): Promise<AdminKey | null | undefine
     keyCache.set(hash, { at: Date.now(), key });
     return key;
   } catch {
-    return hit ? hit.key : undefined;
+    return undefined;
   }
 }
 
@@ -92,7 +92,7 @@ export async function developerSites(uid: string, fresh = false): Promise<string
     devSites.set(uid, { at: Date.now(), sites });
     return sites;
   } catch {
-    return hit?.sites;
+    return undefined;
   }
 }
 

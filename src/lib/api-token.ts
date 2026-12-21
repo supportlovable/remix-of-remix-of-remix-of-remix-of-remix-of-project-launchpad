@@ -77,7 +77,7 @@ export async function getApiTokenHash(): Promise<string | null | undefined> {
     cached = { hash: stored.hash, at: Date.now() };
     return stored.hash;
   }
-  return cached?.hash ?? undefined; // keep last good value when Firestore is unreachable
+  return undefined; // expired permissions must not bypass replacement or revocation
 }
 
 export function resetApiTokenCache() {
@@ -116,15 +116,17 @@ export async function checkApiAccess(
   const ctl = await import("./api-control.server");
   const { callingSite, cleanSite, notWhitelistedMessage, siteAllowed } = await import("./api-sites");
   const control = await ctl.loadApiControl();
+  const unavailable = () => fail("API permissions could not be verified. Please retry shortly.", 503, { "retry-after": "30" }, "API_ACCESS_UNAVAILABLE");
+  if (!control) return unavailable();
   if (control && !control.enabled) {
     return fail("The MOVIE MAX API is switched off by the administrator.", 503, { "retry-after": "300" }, "API_DISABLED");
   }
 
   const site = callingSite(request);
   const own = ["movie-max.site", cleanSite(origin)].filter((s): s is string => !!s);
-  /** Whitelist gate; settings that cannot be read never lock out a valid key. */
+  /** Missing permissions fail closed, including a developer's own site list. */
   const siteGate = async (keyName: string, extraSites: string[] | undefined) => {
-    if (!control || extraSites === undefined) return null;
+    if (extraSites === undefined) return { status: 503, error: "API site permissions could not be verified. Please retry shortly." };
     // The site's own pages are trusted only when a browser says so (Origin/Referer);
     // a typed X-Site or ?site= claiming to be this site is not enough.
     const fromBrowser = cleanSite(request.headers.get("origin")) ?? cleanSite(request.headers.get("referer"));
@@ -140,18 +142,17 @@ export async function checkApiAccess(
   const off = () => fail("This API key was deactivated by the administrator.", 401, {}, "KEY_DEACTIVATED");
 
   if (token.startsWith("mmx_adm_")) {
-    // Signed admin key: the signature proves it is ours, so it keeps working
-    // when the database cannot be read; a readable record decides whether the
-    // admin has switched it off.
+    // A signature proves issuance, not that the key is still active.
     const { verifySignedKey } = await import("./api-signing.server");
     if (!(await verifySignedKey(token))) return fail("Invalid or missing API token", 401);
     const saved = await ctl.adminKey(await sha256Hex(token));
     if (saved) return saved.active ? admin(saved.name) : off();
-    if (saved === undefined) return admin("Admin key");
+    if (saved === undefined) return unavailable();
     // Not in the key list: only the earlier single token may still pass.
     const stored = await getApiTokenHash();
     if (control?.legacy === false) return off();
-    if (stored === undefined || (await tokenMatches(token, stored))) return admin("Earlier token");
+    if (stored === undefined) return unavailable();
+    if (await tokenMatches(token, stored)) return admin("Earlier token");
     return fail("This API token was replaced or deactivated — ask the site admin for a new one", 401);
   }
 

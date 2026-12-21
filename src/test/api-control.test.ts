@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { callingSite, cleanSite, notWhitelistedMessage, parseSites, siteAllowed } from "@/lib/api-sites";
-import { checkApiAccess, sha256Hex } from "@/lib/api-token";
+import { checkApiAccess, sha256Hex, resetApiTokenCache } from "@/lib/api-token";
 import { openSealed, sealUrl, signApiKey } from "@/lib/api-signing.server";
-import { resetApiControlCaches } from "@/lib/api-control.server";
+import { resetApiControlCaches, loadApiControl, adminKey, developerSites } from "@/lib/api-control.server";
 
 const req = (headers: Record<string, string> = {}, url = "https://movie-max.site/api/public/v1/luo") => new Request(url, { headers });
 
@@ -66,7 +66,7 @@ function store(records: Record<string, Record<string, unknown>>) {
 
 describe("API access control", () => {
   const orig = globalThis.fetch;
-  afterEach(() => { globalThis.fetch = orig; resetApiControlCaches(); });
+  afterEach(() => { globalThis.fetch = orig; resetApiControlCaches(); resetApiTokenCache(); vi.restoreAllMocks(); });
   const setup = async (control: Record<string, unknown>, keyActive = true) => {
     const token = await signApiKey({ t: "admin", v: 1, n: "t" });
     const s = store({ "api-control:main": control, [`api-admin-key:${await sha256Hex(token)}`]: { name: "Test key", active: keyActive } });
@@ -102,5 +102,36 @@ describe("API access control", () => {
     const { call } = await setup({ enabled: true, sites: "" });
     expect((await call({ referer: "https://movie-max.site/doc" })).denied).toBeNull();
     expect((await call({ "x-site": "movie-max.site" })).denied?.status).toBe(403);
+  });
+  it("refuses a signed key if the master permissions cannot be read", async () => {
+    const { call } = await setup({ enabled: true, sites: "good.com" });
+    globalThis.fetch = (async () => new Response("", { status: 429 })) as typeof fetch;
+    const response = (await call({ origin: "https://good.com" })).denied;
+    expect(response?.status).toBe(503);
+    expect(await response?.json()).toMatchObject({ code: "API_ACCESS_UNAVAILABLE" });
+  });
+  it("refuses a signed key if its active record cannot be read", async () => {
+    const { call } = await setup({ enabled: true, sites: "good.com" });
+    await loadApiControl();
+    globalThis.fetch = (async () => new Response("", { status: 503 })) as typeof fetch;
+    expect((await call({ origin: "https://good.com" })).denied?.status).toBe(503);
+  });
+  it("never reuses expired settings, key or developer-site permissions during an outage", async () => {
+    const token = await signApiKey({ t: "admin", v: 1, n: "cache-test" });
+    const hash = await sha256Hex(token);
+    globalThis.fetch = store({
+      "api-control:main": { enabled: true, sites: "good.com" },
+      [`api-admin-key:${hash}`]: { active: true },
+      "api-sites:owner": { sites: "good.com" },
+    }).fake;
+    resetApiControlCaches();
+    expect(await loadApiControl()).toMatchObject({ enabled: true });
+    expect(await adminKey(hash)).toMatchObject({ active: true });
+    expect(await developerSites("owner")).toEqual(["good.com"]);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    globalThis.fetch = (async () => new Response("", { status: 429 })) as typeof fetch;
+    expect(await loadApiControl()).toBeUndefined();
+    expect(await adminKey(hash)).toBeUndefined();
+    expect(await developerSites("owner")).toBeUndefined();
   });
 });
