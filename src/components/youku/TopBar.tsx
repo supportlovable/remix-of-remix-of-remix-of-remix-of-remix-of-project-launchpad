@@ -57,7 +57,7 @@ function WebTopBar() {
       <div className="search-glow rounded-full p-[1.5px]">
         <form
           onSubmit={submit}
-          className="flex h-9 items-center gap-2 rounded-full bg-background/90 px-4 backdrop-blur-md"
+          className="flex h-9 items-center gap-2 rounded-full bg-foreground/10 px-4"
         >
           <Icon3D name="search" className="size-4 shrink-0" />
           <input
@@ -108,7 +108,7 @@ function WebTopBar() {
   );
 
   return (
-    <header className="pointer-events-auto fixed inset-x-0 top-0 z-50 flex flex-col gap-1.5 px-0 pb-1 pt-0 lg:h-14 lg:flex-row lg:items-center lg:gap-4 lg:px-3 lg:pb-1 lg:pt-1.5 lg:pl-[calc(var(--sidebar-w)+20px)]">
+    <header className="youku-header pointer-events-auto fixed inset-x-0 top-0 z-50 flex flex-col gap-1.5 px-0 pb-1 pt-0 lg:h-16 lg:flex-row lg:items-center lg:gap-4 lg:px-6 lg:pb-1 lg:pt-1.5 lg:pl-[calc(var(--sidebar-w)+24px)]">
       {/* Mobile: one row — brand + nav + search all inside the float. */}
       <div className="pointer-events-auto flex w-full min-w-0 justify-center lg:hidden">
         <AppTopBar floatNav />
@@ -116,7 +116,7 @@ function WebTopBar() {
 
       {/* Desktop: float nav centred, search on the right. */}
       <div className="pointer-events-auto hidden items-center gap-3 lg:flex lg:h-auto lg:min-w-0 lg:flex-1">
-        <div className="flex shrink-0 grow justify-center">
+        <div className="flex min-w-0 grow justify-start">
           <FloatNav />
         </div>
         {/* Search gives up width first so the buttons never run off the screen. */}

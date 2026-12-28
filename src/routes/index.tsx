@@ -183,7 +183,7 @@ function HomePage() {
         <div className="relative">
           <TopBar />
 
-          <div className="px-3 pt-[68px] sm:px-4 lg:px-2 lg:pt-20">
+          <div className="pt-[68px] lg:pt-0">
             {heroReady && slides.length ? (
               <HomeHero slides={slides} />
             ) : (
@@ -194,17 +194,17 @@ function HomePage() {
             )}
           </div>
 
-          <div className="relative z-20 mt-4 mb-3 pl-3 sm:pl-4 lg:pl-2">
+          <div className="relative z-20 mt-5 mb-3 pl-3 sm:pl-4 lg:pl-6">
             <VjRail />
           </div>
 
-          <div className="relative z-10 pl-3 sm:pl-4 lg:pl-2">
+          <div className="relative z-10 pl-3 sm:pl-4 lg:pl-6">
             <LatestUploads />
           </div>
 
         </div>
 
-        <main className="pb-28 pl-3 sm:pl-4 lg:pb-16 lg:pl-2">
+        <main className="pb-28 pl-3 sm:pl-4 lg:pb-16 lg:pl-6">
           {!data && (
             <>
               <RowSkeleton />

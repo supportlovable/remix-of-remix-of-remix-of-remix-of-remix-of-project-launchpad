@@ -67,7 +67,7 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
           to="/"
           className={`${pill(pathname === "/" || pathname.startsWith("/watch") || pathname.startsWith("/search"))} hidden lg:grid`}
         >
-          Moviebox
+          English
         </Link>
         <Link
           to="/luo"

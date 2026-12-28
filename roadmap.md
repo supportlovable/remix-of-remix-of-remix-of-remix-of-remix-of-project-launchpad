@@ -1,5 +1,9 @@
 # Tasks
 
+## Youku website presentation
+- [ ] Match the inspected charcoal theme, minimal header, large featured artwork and selectable poster strip.
+- [ ] Add expanded movie hover cards with existing subscription-aware playback and verify desktop/mobile presentation.
+
 ## Public website protection
 - [ ] Block recognised AI crawlers/import tools without requiring visitor sign-in; verify normal browsing and blocked requests.
 - [ ] Make API permission outages fail closed and test key, master-switch and site checks, including expired caches.

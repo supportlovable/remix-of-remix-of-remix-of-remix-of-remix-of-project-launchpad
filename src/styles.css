@@ -140,13 +140,13 @@
   --wa-banner-shade-mobile: linear-gradient(0deg, var(--background) 0%, color-mix(in oklab, var(--background) 98%, transparent) 48%, color-mix(in oklab, var(--background) 65%, transparent) 65%, transparent 100%);
   --radius: 0.625rem;
   /* Youku dark theme */
-  --background: oklch(0.165 0.006 264);
+  --background: oklch(0.18 0.002 264);
   --foreground: oklch(0.97 0 0);
   --card: oklch(0.21 0.007 264);
   --card-foreground: oklch(0.97 0 0);
   --popover: oklch(0.21 0.007 264);
   --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.62 0.30 325);
+  --primary: oklch(0.7 0.15 235);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.26 0.008 264);
   --secondary-foreground: oklch(0.97 0 0);
@@ -158,9 +158,9 @@
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.62 0.30 325);
+  --ring: oklch(0.7 0.15 235);
   /* Youku brand accents */
-  --brand: oklch(0.62 0.30 325);
+  --brand: oklch(0.7 0.15 235);
   --brand-foreground: oklch(0.99 0 0);
   --whatsapp: oklch(0.72 0.17 150);
   --whatsapp-foreground: oklch(0.99 0 0);
@@ -721,6 +721,26 @@
     right: calc(var(--hero-small) + var(--hero-gap) + 16px);
   }
 }
+
+/* Youku-style website: uninterrupted artwork, discreet controls, compact posters. */
+.featured-caption-shade {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--background) 88%, transparent), transparent 72%), linear-gradient(0deg, var(--background) 0%, color-mix(in oklab, var(--background) 94%, transparent) 24%, transparent 62%);
+}
+.featured-pick.is-active > div { outline: 2px solid var(--brand); outline-offset: -2px; }
+.featured-pick.is-active > span { color: var(--foreground); }
+.movie-hover-preview { animation: movie-preview-enter 160ms ease-out; }
+@keyframes movie-preview-enter { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+.youku-header { background: linear-gradient(180deg, color-mix(in oklab, var(--background) 96%, transparent), color-mix(in oklab, var(--background) 60%, transparent)); }
+.youku-header .search-glow { background: none; animation: none; box-shadow: none; }
+@media (min-width: 64rem) {
+  .youku-header .search-glow > div { background: transparent; backdrop-filter: none; }
+  .youku-header .search-glow { padding: 0; }
+  .youku-header a, .youku-header button { box-shadow: none; }
+  .youku-header a[href="/developer"] { background: transparent; color: var(--muted-foreground); }
+  .youku-header a[href^="https://livetv"] { background: transparent; color: var(--muted-foreground); }
+  .youku-header button[aria-label="Login"] { background: color-mix(in oklab, var(--foreground) 10%, transparent); color: var(--foreground); text-transform: none; font-weight: 500; }
+}
+@media (prefers-reduced-motion: reduce) { .movie-hover-preview { animation: none; } }
 
 /* Developer guide (/doc) */
 .api-doc { color: var(--foreground); font-size: 14px; line-height: 1.65; }

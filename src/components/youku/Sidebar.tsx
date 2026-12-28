@@ -34,7 +34,7 @@ export function Sidebar() {
     }`;
 
   return (
-    <aside className="sidebar-gradient-edge fixed bottom-4 left-0 top-16 z-30 hidden w-[var(--sidebar-w)] flex-col rounded-r-3xl bg-sidebar lg:flex">
+    <aside className="fixed bottom-0 left-0 top-0 z-30 hidden w-[var(--sidebar-w)] flex-col bg-sidebar pt-16 lg:flex">
       <nav aria-label="Categories" className="scrollbar-none relative z-10 flex-1 overflow-y-auto rounded-r-3xl px-1 py-3">
         {items.map(({ slug, label, icon }) => {
           const active = slug === "home" ? pathname === "/" : pathname === `/category/${slug}`;
