@@ -9,6 +9,7 @@ import { getNaraboxCatalog, getNaraboxFirst, getNaraboxShowAvailability } from "
 import { compactMovieGrid, mixNewestFirst, naraboxToMixed, type MixedTitle, type NaraboxCard } from "@/lib/narabox";
 import { listAllEpisodes, listLuoTitles } from "@/lib/luo";
 import { availableVjs, matchesVj, vjInfo, vjKey } from "@/lib/vj";
+import { PosterFrame, PosterText } from "@/components/youku/PosterCard";
 
 type KindFilter = "all" | "movie" | "series";
 type NaraboxLists = { movies: NaraboxCard[]; shows: NaraboxCard[] };
@@ -230,26 +231,14 @@ function Poster({ item, first }: { item: MixedTitle; first: boolean }) {
   const tag = vjInfo(item.vj);
   const body = (
     <>
-      <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-muted ring-1 ring-border transition-transform group-hover:-translate-y-1 group-hover:ring-brand">
-        {item.poster ? (
-          <img src={item.poster} alt={item.title} loading="lazy" decoding="async" className="size-full object-cover" />
-        ) : (
-          <div className="grid size-full place-items-center px-2 text-center text-xs text-muted-foreground">{item.title}</div>
-        )}
-        {tag && (
-          <span className={`absolute left-0 top-0 z-10 max-w-[86%] truncate rounded-br-lg bg-gradient-to-r px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-white shadow-[0_2px_8px_-2px_rgba(0,0,0,0.7)] sm:text-[10px] ${tag.gradient}`}>
-            {tag.name}
-          </span>
-        )}
-        <span className="absolute right-1 top-1 rounded bg-brand px-1.5 py-0.5 text-[10px] font-black uppercase text-brand-foreground">
-          {item.kind === "series" ? "Series" : "Movie"}
-        </span>
-        <span className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100">
-          <Play className="size-8 fill-white text-white drop-shadow" />
-        </span>
-      </div>
-      <p className="mt-2 truncate text-[13px] text-muted-foreground group-hover:text-foreground">{item.title}</p>
-      <p className="truncate text-[11px] text-muted-foreground/70">{[item.year, item.genre.join(", ")].filter(Boolean).join(" · ")}</p>
+      <PosterFrame
+        src={item.poster}
+        alt={item.title}
+        eager={false}
+        corner={tag ? { label: tag.name, className: `bg-gradient-to-r ${tag.gradient}` } : null}
+        info={[item.kind === "series" ? "Series" : "Movie", item.year].filter(Boolean).join(" · ")}
+      />
+      <PosterText title={item.title} sub={item.genre.join(", ")} />
     </>
   );
   const tour = first ? { "data-tour": "first-poster" } : {};

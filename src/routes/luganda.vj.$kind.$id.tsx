@@ -1,12 +1,9 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, ShieldCheck, Star } from "lucide-react";
 import { getNaraboxPage, getNaraboxTitle } from "@/lib/narabox.functions";
-import { cleanNaraboxTitle, compactMovieGrid, firstPlayableEpisode, type NaraboxKind } from "@/lib/narabox";
-import { Sidebar } from "@/components/youku/Sidebar";
-import { TopBar } from "@/components/youku/TopBar";
-import { MobileNav } from "@/components/youku/MobileNav";
+import { cleanNaraboxTitle, firstPlayableEpisode, type NaraboxKind } from "@/lib/narabox";
+import { EpisodePanel, MemberCard, PlayDetails, PlayLayout, PlayNotice, SideList, SideRow } from "@/components/youku/PlayLayout";
 import { Player } from "@/components/youku/Player";
 import { SubscribeGate } from "@/components/youku/SubscribeGate";
 import { TitleActions } from "@/components/youku/TitleActions";
@@ -78,149 +75,113 @@ function NaraboxWatch() {
     if (next) setEpisodeId(next.id);
   };
 
-  const relatedGrid = (
-    <div className={compactMovieGrid}>
-      {related.map((t) => (
-        <Link key={t.id} to="/luganda/vj/$kind/$id" params={{ kind, id: String(t.id) }} className="block">
-          <MediaCardShell
-            poster={t.thumbnail ?? ""}
-            label={cleanNaraboxTitle(t.title)}
-            badge={isSeries ? "Series" : "Movie"}
-            vj={t.vj}
-            meta={[t.releaseDate?.slice(0, 4), t.genre[0]].filter(Boolean).join(" · ")}
-          />
-        </Link>
-      ))}
-    </div>
+  const card = (t: (typeof related)[number]) => (
+    <Link key={t.id} to="/luganda/vj/$kind/$id" params={{ kind, id: String(t.id) }} className="block">
+      <MediaCardShell
+        poster={t.thumbnail ?? ""}
+        label={cleanNaraboxTitle(t.title)}
+        badge={isSeries ? "Series" : "Movie"}
+        vj={t.vj}
+        meta={[t.releaseDate?.slice(0, 4), t.genre[0]].filter(Boolean).join(" · ")}
+      />
+    </Link>
   );
+  const under = related.length > 5 ? related.slice(5) : related;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Sidebar />
-      <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-[56px] lg:h-14">
-          <TopBar />
-        </div>
-        <main className="px-3 pb-28 sm:px-4 lg:px-8 lg:pb-16">
-          <Link to="/luganda" className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground">
-            <ArrowLeft className="size-4" />
-            Back to Luganda
-          </Link>
-
-          <div className={`mt-3 flex flex-col gap-6 ${theater ? "" : "lg:flex-row"}`}>
-            <div className="min-w-0 flex-1">
-              {playable ? (
-                <div className="relative overflow-hidden rounded-[1.25rem] bg-black">
-                  {!canPlay && <SubscribeGate title={name} />}
-                  <Player
-                    src={canPlay ? src : ""}
-                    poster={data.backdrop ?? data.thumbnail ?? undefined}
-                    title={name}
-                    theater={theater}
-                    onTheater={() => setTheater((v) => !v)}
-                    {...(isSeries ? { onNext: nextEpisode } : {})}
-                  />
-                </div>
-              ) : (
-                <div className="grid aspect-video w-full place-items-center rounded-[1.25rem] bg-card px-6 text-center text-sm text-muted-foreground">
-                  {isSeries ? "New episodes of this series are coming soon." : "This movie is coming soon."}
-                </div>
-              )}
-
-              <h1 className="mt-4 text-xl font-black tracking-tight text-foreground sm:text-2xl">
-                {name}
-                {isSeries && current && activeSeason ? ` · S${activeSeason.number} E${current.number}` : ""}
-              </h1>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
-                {tag && (
-                  <span className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r px-2 py-0.5 font-black uppercase text-white ${tag.gradient}`}>
-                    <ShieldCheck className="size-3" /> {tag.name}
-                  </span>
-                )}
-                <span className="flex items-center gap-1 text-foreground">
-                  <Star className="size-3.5 fill-current text-vip" />
-                  Luganda
-                </span>
-                {[data.releaseDate?.slice(0, 4), data.genre.join(", ")].filter(Boolean).map((bit) => (
-                  <span key={String(bit)}>· {bit}</span>
-                ))}
-              </div>
-
-              <TitleActions
-                titleId={`narabox-${kind}-${id}`}
-                titleName={name}
-                description={data.description}
-                cast={[]}
-                sources={
-                  playable && data.downloadEnabled !== false
-                    ? [{ id: String(current?.id ?? id), url: src, resolution: 720, codec: null, size: null, captions: [] }]
-                    : []
-                }
-                downloadName={isSeries && current && activeSeason ? `${name} S${activeSeason.number}E${current.number}` : name}
-                shareImage={data.thumbnail ?? data.backdrop}
-                blobDownload
-              />
-
-              {!!related.length && (
-                <section className="mt-8 hidden lg:block">
-                  <h2 className="mb-3 text-lg font-bold text-foreground">You may also like</h2>
-                  {relatedGrid}
-                </section>
-              )}
-            </div>
-
-            {isSeries && seasonEps.length > 0 && (
-              <aside className="w-full shrink-0 lg:w-[320px]">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">Episodes</h2>
-                {seasons.length > 1 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {seasons.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => { setSeason(s.number); setEpisodeId(null); }}
-                        className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${
-                          s.number === activeSeason?.number
-                            ? "bg-brand text-brand-foreground ring-brand"
-                            : "bg-card text-muted-foreground ring-border hover:text-foreground"
-                        }`}
-                      >
-                        Season {s.number}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-6 lg:grid-cols-5">
-                  {seasonEps.map((e) => (
-                    <button
-                      key={e.id}
-                      type="button"
-                      title={e.videoUrl ? e.title || `Episode ${e.number}` : "Coming soon"}
-                      disabled={!e.videoUrl}
-                      onClick={() => setEpisodeId(e.id)}
-                      className={`h-9 rounded text-xs font-semibold ring-1 transition disabled:cursor-not-allowed disabled:opacity-35 ${
-                        current?.id === e.id
-                          ? "bg-brand text-brand-foreground ring-brand"
-                          : "bg-card text-muted-foreground ring-border hover:text-foreground"
-                      }`}
-                    >
-                      {e.number}
-                    </button>
-                  ))}
-                </div>
-              </aside>
-            )}
-
-            {!!related.length && (
-              <section className="lg:hidden">
-                <h2 className="mb-3 text-lg font-bold text-foreground">You may also like</h2>
-                {relatedGrid}
-              </section>
-            )}
+    <PlayLayout
+      theater={theater}
+      player={
+        playable ? (
+          <div data-watch-player className="relative overflow-hidden bg-black">
+            {!canPlay && <SubscribeGate title={name} />}
+            <Player
+              src={canPlay ? src : ""}
+              poster={data.backdrop ?? data.thumbnail ?? undefined}
+              title={name}
+              theater={theater}
+              onTheater={() => setTheater((v) => !v)}
+              {...(isSeries ? { onNext: nextEpisode } : {})}
+            />
           </div>
-        </main>
-      </div>
-      <MobileNav />
-    </div>
+        ) : (
+          <PlayNotice>{isSeries ? "New episodes of this series are coming soon." : "This movie is coming soon."}</PlayNotice>
+        )
+      }
+      panel={
+        <>
+          <PlayDetails
+            title={`${name}${isSeries && current && activeSeason ? ` · S${activeSeason.number} E${current.number}` : ""}`}
+            highlight={
+              tag ? (
+                <span className={`rounded bg-gradient-to-r px-1.5 py-0.5 text-[11px] font-bold uppercase text-foreground ${tag.gradient}`}>
+                  {tag.name}
+                </span>
+              ) : null
+            }
+            meta={["Luganda", data.releaseDate?.slice(0, 4), data.genre.join(", ")]}
+            description={data.description}
+          />
+
+          <TitleActions
+            titleId={`narabox-${kind}-${id}`}
+            titleName={name}
+            description={data.description}
+            cast={[]}
+            sources={
+              playable && data.downloadEnabled !== false
+                ? [{ id: String(current?.id ?? id), url: src, resolution: 720, codec: null, size: null, captions: [] }]
+                : []
+            }
+            downloadName={isSeries && current && activeSeason ? `${name} S${activeSeason.number}E${current.number}` : name}
+            shareImage={data.thumbnail ?? data.backdrop}
+            blobDownload
+          />
+
+          <MemberCard />
+
+          {isSeries && seasonEps.length > 0 && (
+            <EpisodePanel
+              key={`${id}:${activeSeason?.number}`}
+              seasons={seasons.map((s) => ({
+                key: String(s.id),
+                label: `Season ${s.number}`,
+                active: s.number === activeSeason?.number,
+                onPick: () => {
+                  setSeason(s.number);
+                  setEpisodeId(null);
+                },
+              }))}
+              episodes={seasonEps.map((e) => ({
+                key: String(e.id),
+                number: e.number,
+                active: current?.id === e.id,
+                disabled: !e.videoUrl,
+                title: e.videoUrl ? e.title || `Episode ${e.number}` : "Coming soon",
+                onPick: () => setEpisodeId(e.id),
+              }))}
+            />
+          )}
+
+          <SideList
+            title="Related videos"
+            items={related.slice(0, 5)}
+            render={(t) => (
+              <Link key={t.id} to="/luganda/vj/$kind/$id" params={{ kind, id: String(t.id) }} className="block">
+                <SideRow image={t.thumbnail} title={cleanNaraboxTitle(t.title)} meta={t.releaseDate?.slice(0, 4) ?? ""} />
+              </Link>
+            )}
+          />
+        </>
+      }
+      below={
+        !!under.length && (
+          <section>
+            <h2 className="section-title mb-3 sm:mb-4">Recommended for you</h2>
+            <div className="poster-grid">{under.map(card)}</div>
+          </section>
+        )
+      }
+    />
   );
 }

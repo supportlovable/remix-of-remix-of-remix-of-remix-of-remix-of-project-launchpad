@@ -71,7 +71,7 @@ function PlansPage() {
     <div className="min-h-screen bg-background">
       <Sidebar />
       <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-[56px] lg:h-14"><TopBar /></div>
+        <div className="relative h-[56px] lg:h-[76px]"><TopBar /></div>
         <main className="mx-auto max-w-4xl px-3 pb-28 sm:px-4 lg:px-8 lg:pb-16">
           <h1 className="mt-4 text-2xl font-black tracking-tight text-foreground lg:text-3xl">MOVIE MAX membership plans</h1>
           <p className="mt-2 text-sm text-muted-foreground">{DESC}</p>

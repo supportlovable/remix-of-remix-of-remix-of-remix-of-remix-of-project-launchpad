@@ -28,8 +28,8 @@ function ChannelsPage() {
     <div className="min-h-screen bg-background">
       <Sidebar />
       <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-[56px] lg:h-14"><TopBar /></div>
-        <main className="px-3 pb-28 sm:px-4 lg:px-8 lg:pb-16">
+        <div className="relative h-[56px] lg:h-[76px]"><TopBar /></div>
+        <main className="px-3 pb-28 sm:px-4 lg:px-12 lg:pb-16">
           <h1 className="mb-5 mt-4 text-2xl font-black sm:text-3xl">Live TV channels</h1>
           {isLoading ? (
             <Grid>{Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-video animate-pulse rounded-lg bg-muted" />)}</Grid>

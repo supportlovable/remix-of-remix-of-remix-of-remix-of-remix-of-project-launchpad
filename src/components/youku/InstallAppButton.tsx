@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Download, ExternalLink, Smartphone } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Download, ExternalLink, MonitorDown, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getFbAuth } from "@/lib/firebase";
@@ -69,7 +70,10 @@ export function desktopMode(): "windows" | "electron" | null {
   return /Windows NT/i.test(ua) && !/Mobile|Android/i.test(ua) ? "windows" : null;
 }
 
-export function InstallAppButton() {
+const toolClass = "flex shrink-0 flex-col items-center gap-1 text-[10px] leading-none text-foreground/60 transition-colors hover:text-foreground";
+
+/** `tool` draws it as one of the header's small icon shortcuts instead of a pill. */
+export function InstallAppButton({ tool = false }: { tool?: boolean } = {}) {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -118,6 +122,40 @@ export function InstallAppButton() {
   };
   if (mode === "native") return <Button size="sm" variant="secondary" aria-label="Check app updates" onClick={() => (window as unknown as { MovieMaxApp?: { checkUpdates?: () => void } }).MovieMaxApp?.checkUpdates?.()} className="h-9 shrink-0 gap-1 rounded-full bg-app-install px-2 text-[11px] font-bold text-app-install-foreground"><Download className="size-3.5" />App</Button>;
   if (mode === "electron") return null;
+  if (tool) {
+    const inner = (
+      <>
+        <MonitorDown className="size-5" aria-hidden="true" /> App
+      </>
+    );
+    if (mode === "desktop")
+      return (
+        <a href={desktopSetup.url} download={desktopSetup.filename} aria-label="Install the Movie max desktop app" className={toolClass}>
+          {inner}
+        </a>
+      );
+    if (mode === "android")
+      return (
+        <>
+          <AndroidAppDialog open={androidOpen} onOpenChange={setAndroidOpen} />
+          <button type="button" onClick={() => setAndroidOpen(true)} aria-label="Download the Movie max app" className={toolClass}>
+            {inner}
+          </button>
+        </>
+      );
+    if (prompt && !installed)
+      return (
+        <button type="button" onClick={() => void install()} disabled={busy} aria-label="Download app" className={toolClass}>
+          {inner}
+        </button>
+      );
+    // Browsers without a one-click install get the app page with every download.
+    return (
+      <Link to="/app" className={toolClass}>
+        {inner}
+      </Link>
+    );
+  }
   if (mode === "desktop") {
     // Real installable Windows desktop app (single setup .exe installer).
     return (

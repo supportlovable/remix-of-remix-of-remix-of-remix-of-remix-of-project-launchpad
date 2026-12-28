@@ -24,8 +24,8 @@ export function Rail({
   };
 
   return (
-    <section className="mt-8">
-      {title && <h2 className="mb-4 text-xl font-semibold tracking-tight text-foreground">{title}</h2>}
+    <section className="mt-8 lg:mt-10">
+      {title && <h2 className="section-title mb-3 sm:mb-4">{title}</h2>}
       <div className="group/rail relative">
         <div
           ref={scroller}

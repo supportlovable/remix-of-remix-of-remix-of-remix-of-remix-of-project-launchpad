@@ -165,7 +165,7 @@ export function TesoHome({ vj = "" }: { vj?: string }) {
 
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-bold text-foreground">{vjName ? `${vjName} movies & series` : "More Teso movies & series"}</h2>
-        <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
+        <div className="poster-grid">
           {items.map((m) => <TesoCard key={m.id} item={m} block />)}
           {loading && !items.length && Array.from({ length: 12 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-md bg-muted" />)}
         </div>

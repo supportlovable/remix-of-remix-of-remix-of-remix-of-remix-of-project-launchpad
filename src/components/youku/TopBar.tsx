@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Icon3D } from "@/components/Icon3D";
-import { FloatNav } from "@/components/youku/FloatNav";
+import { Search } from "lucide-react";
+import { WebHeader } from "@/components/youku/WebHeader";
 import { searchTitles } from "@/lib/catalog.functions";
 import type { CatalogItem } from "@/lib/moviebox";
 import { watchSlug } from "@/lib/watch-links";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { AppTopBar } from "./AppShell";
 
-export function TopBar() {
+export function TopBar({ play = false }: { play?: boolean } = {}) {
   const native = useNativeApp();
-  return native ? <AppTopBar /> : <WebTopBar />;
+  return native ? <AppTopBar /> : <WebTopBar play={play} />;
 }
 
-function WebTopBar() {
+function WebTopBar({ play }: { play: boolean }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<CatalogItem[]>([]);
   const [focused, setFocused] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -52,25 +51,25 @@ function WebTopBar() {
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  const searchForm = (auto = false, className = "") => (
-    <div ref={boxRef} className={`relative ${className}`}>
-      <div className="search-glow rounded-full p-[1.5px]">
-        <form
-          onSubmit={submit}
-          className="flex h-9 items-center gap-2 rounded-full bg-foreground/10 px-4"
-        >
-          <Icon3D name="search" className="size-4 shrink-0" />
-          <input
-            autoFocus={auto}
-            aria-label="Search movies and series"
-            placeholder="Search movies and series"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setFocused(true)}
-            className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-foreground/50"
-          />
-        </form>
-      </div>
+  const searchForm = () => (
+    <div ref={boxRef} className="relative">
+      <form
+        onSubmit={submit}
+        role="search"
+        className="flex h-9 items-center gap-2 rounded-full bg-foreground/[0.08] pl-4 pr-3 focus-within:ring-1 focus-within:ring-ring"
+      >
+        <input
+          aria-label="Search movies and series"
+          placeholder="Search movies and series"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => setFocused(true)}
+          className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground/50"
+        />
+        <button type="submit" aria-label="Search" className="shrink-0 text-foreground/70 hover:text-foreground">
+          <Search className="size-4" />
+        </button>
+      </form>
 
       {focused && suggestions.length > 0 && (
         <div className="absolute inset-x-0 top-11 z-50 overflow-hidden rounded-2xl bg-card/95 p-1.5 shadow-2xl ring-1 ring-border backdrop-blur-xl">
@@ -108,26 +107,12 @@ function WebTopBar() {
   );
 
   return (
-    <header className="youku-header pointer-events-auto fixed inset-x-0 top-0 z-50 flex flex-col gap-1.5 px-0 pb-1 pt-0 lg:h-16 lg:flex-row lg:items-center lg:gap-4 lg:px-6 lg:pb-1 lg:pt-1.5 lg:pl-[calc(var(--sidebar-w)+24px)]">
-      {/* Mobile: one row — brand + nav + search all inside the float. */}
-      <div className="pointer-events-auto flex w-full min-w-0 justify-center lg:hidden">
+    <header className="youku-header pointer-events-auto fixed inset-x-0 top-0 z-50">
+      {/* Phone: one row for brand, sections and account. */}
+      <div className="flex w-full min-w-0 justify-center pb-1 lg:hidden">
         <AppTopBar floatNav />
       </div>
-
-      {/* Desktop: float nav centred, search on the right. */}
-      <div className="pointer-events-auto hidden items-center gap-3 lg:flex lg:h-auto lg:min-w-0 lg:flex-1">
-        <div className="flex min-w-0 grow justify-start">
-          <FloatNav />
-        </div>
-        {/* Search gives up width first so the buttons never run off the screen. */}
-        <div className="min-w-32 max-w-[320px] flex-[1_1_320px]">{searchForm()}</div>
-      </div>
-
-      {searchOpen && (
-        <div className="pointer-events-auto absolute inset-x-3 top-[52px] lg:hidden">
-          {searchForm(true)}
-        </div>
-      )}
+      <WebHeader play={play} search={searchForm()} />
     </header>
   );
 }

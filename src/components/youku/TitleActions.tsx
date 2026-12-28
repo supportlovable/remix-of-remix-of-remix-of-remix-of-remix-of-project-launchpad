@@ -30,8 +30,9 @@ type Props = {
   seasons?: { season: number; episodes: number }[] | undefined;
 };
 
-const pill =
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold ring-1 transition sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs";
+const round = "relative grid size-[42px] shrink-0 place-items-center rounded-full transition-colors";
+const idle = `${round} bg-foreground/[0.06] text-foreground hover:bg-foreground/[0.14]`;
+const on = `${round} bg-primary text-primary-foreground`;
 
 export function TitleActions({
   titleId,
@@ -147,63 +148,63 @@ export function TitleActions({
 
   return (
     <div className="mt-4">
-      <div className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center gap-4 sm:gap-5">
         <button
-          onClick={toggleLike}
-          className={`${pill} ${
-            liked
-              ? "bg-brand text-brand-foreground ring-brand"
-              : "bg-card text-muted-foreground ring-border hover:text-foreground"
-          }`}
-        >
-          <Heart className={`size-4 ${liked ? "fill-current" : ""}`} />
-          {likeLabel(liked ? "Liked" : "Like")}
-        </button>
-
-        <button
-          onClick={share}
-          className={`${pill} bg-card text-muted-foreground ring-border hover:text-foreground`}
-        >
-          {copied ? <Check className="size-4 text-brand" /> : <Share2 className="size-4" />}
-          {copied ? "Copied" : "Share"}
-        </button>
-
-        <button
-          onClick={() => toggle("comments")}
-          className={`${pill} ${
-            panel === "comments"
-              ? "bg-brand text-brand-foreground ring-brand"
-              : "bg-card text-muted-foreground ring-border hover:text-foreground"
-          }`}
-        >
-          <MessageCircle className="size-4" />
-          Comment{comments.length ? ` (${comments.length})` : ""}
-        </button>
-
-        <button
+          type="button"
           onClick={() => toggle("synopsis")}
-          className={`${pill} ${
-            panel === "synopsis"
-              ? "bg-brand text-brand-foreground ring-brand"
-              : "bg-card text-muted-foreground ring-border hover:text-foreground"
-          }`}
+          aria-pressed={panel === "synopsis"}
+          aria-label="Synopsis"
+          title="Synopsis"
+          className={panel === "synopsis" ? on : idle}
         >
-          <FileText className="size-4" />
-          Synopsis
+          <FileText className="size-[18px]" />
         </button>
 
         <button
+          type="button"
           onClick={() => setDownloadOpen(true)}
           data-tour="download"
-          className={`${pill} bg-card text-muted-foreground ring-border hover:text-foreground`}
+          aria-label="Download"
+          title="Download"
+          className={idle}
         >
-          <Download className="size-4" />
-          Download
+          <Download className="size-[18px]" />
+        </button>
+
+        <button type="button" onClick={share} aria-label={copied ? "Copied" : "Share"} title={copied ? "Link copied" : "Share"} className={idle}>
+          {copied ? <Check className="size-[18px] text-primary" /> : <Share2 className="size-[18px]" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleLike}
+          aria-pressed={liked}
+          aria-label={likeLabel(liked ? "Liked" : "Like")}
+          title={liked ? "Liked" : "Like"}
+          className={liked ? on : idle}
+        >
+          <Heart className={`size-[18px] ${liked ? "fill-current" : ""}`} />
+          {!!likeCount && (
+            <span className="absolute -right-1 -top-1 rounded-full bg-muted px-1 text-[10px] leading-4 text-foreground">
+              {likeCount.toLocaleString()}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => toggle("comments")}
+          aria-pressed={panel === "comments"}
+          aria-label={comments.length ? `Comment (${comments.length})` : "Comment"}
+          title="Comment"
+          className={panel === "comments" ? on : idle}
+        >
+          <MessageCircle className="size-[18px]" />
         </button>
       </div>
 
       {panel === "synopsis" && (
-        <div className="mt-3 rounded-[1rem] bg-card p-4 ring-1 ring-border">
+        <div className="mt-3 rounded-lg bg-card p-4">
           <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
             {description ?? "No synopsis available for this title yet."}
           </p>
@@ -250,7 +251,7 @@ export function TitleActions({
       )}
 
       {panel === "comments" && (
-        <div className="mt-3 rounded-[1rem] bg-card p-4 ring-1 ring-border">
+        <div className="mt-3 rounded-lg bg-card p-4">
           <div className="flex gap-2">
             <input
               value={draft}

@@ -123,11 +123,11 @@ function CategoryPage() {
     <div className="min-h-screen bg-background">
       <Sidebar />
       <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-[56px] lg:h-14">
+        <div className="relative h-[56px] lg:h-[76px]">
           <TopBar />
         </div>
 
-        <main className="px-3 pb-28 sm:px-4 lg:px-2 lg:pb-16">
+        <main className="px-3 pb-28 sm:px-4 lg:px-12 lg:pb-16">
           <h1 className="mt-4 text-2xl font-black tracking-tight text-foreground">
             {category.label}
           </h1>
@@ -153,7 +153,7 @@ function CategoryPage() {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-9">
+                <div className="poster-grid">
                   {items.map((item) => (
                     <MediaCard key={item.id} item={item} block />
                   ))}

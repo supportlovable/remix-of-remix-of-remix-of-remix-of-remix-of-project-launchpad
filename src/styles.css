@@ -19,7 +19,7 @@
  */
 
 @theme inline {
-  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -28,6 +28,7 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
+  --color-panel: var(--panel);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -140,27 +141,27 @@
   --wa-banner-shade-mobile: linear-gradient(0deg, var(--background) 0%, color-mix(in oklab, var(--background) 98%, transparent) 48%, color-mix(in oklab, var(--background) 65%, transparent) 65%, transparent 100%);
   --radius: 0.625rem;
   /* Youku dark theme */
-  --background: oklch(0.18 0.002 264);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.21 0.007 264);
+  --background: oklch(0.2 0.004 264);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.235 0.004 264);
   --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.21 0.007 264);
+  --popover: oklch(0.267 0.011 286);
   --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.7 0.15 235);
+  --primary: oklch(0.615 0.211 256);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.26 0.008 264);
+  --secondary: oklch(0.27 0.005 264);
   --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.26 0.008 264);
-  --muted-foreground: oklch(0.66 0.008 264);
+  --muted: oklch(0.27 0.005 264);
+  --muted-foreground: oklch(0.71 0.003 264);
   --accent: oklch(0.28 0.01 264);
   --accent-foreground: oklch(0.97 0 0);
   --destructive: oklch(0.62 0.24 27);
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.7 0.15 235);
+  --ring: oklch(0.615 0.211 256);
   /* Youku brand accents */
-  --brand: oklch(0.7 0.15 235);
+  --brand: oklch(0.615 0.211 256);
   --brand-foreground: oklch(0.99 0 0);
   --whatsapp: oklch(0.72 0.17 150);
   --whatsapp-foreground: oklch(0.99 0 0);
@@ -179,15 +180,18 @@
   --tvpromo-accent: oklch(0.8 0.16 70);
   --tvpromo-accent-foreground: oklch(0.25 0.06 255);
   --livetv-foreground: oklch(0.99 0 0);
-  --vip: oklch(0.83 0.14 88);
-  --vip-foreground: oklch(0.22 0.05 60);
+  --vip: oklch(0.911 0.092 84);
+  --vip-foreground: oklch(0.297 0.087 22);
   --hot: oklch(0.6 0.23 25);
   --hot-foreground: oklch(0.99 0 0);
-  --sidebar-w: 56px;
+  --sidebar-w: 144px;
+  --panel: oklch(0.195 0.004 264);
   --brand-logo-gradient: linear-gradient(105deg, oklch(0.73 0.19 242), oklch(0.56 0.26 276), oklch(0.64 0.26 308));
   --gradient-whatsapp: radial-gradient(120% 140% at 85% 0%, oklch(0.62 0.17 150 / 0.9), transparent 60%), linear-gradient(110deg, oklch(0.42 0.13 152), oklch(0.58 0.17 148));
   --gradient-referral: radial-gradient(120% 140% at 85% 0%, oklch(0.55 0.15 70 / 0.8), transparent 60%), linear-gradient(110deg, oklch(0.24 0.05 60), oklch(0.36 0.09 70));
-  --gradient-vip: linear-gradient(100deg, oklch(0.88 0.13 92), oklch(0.78 0.15 72));
+  --gradient-vip: linear-gradient(90deg, oklch(0.871 0.133 83), oklch(0.911 0.093 84));
+  --gradient-vip-card: linear-gradient(270deg, oklch(0.361 0.05 67), oklch(0.261 0.048 65));
+  --gradient-ribbon: linear-gradient(135deg, var(--primary) 0%, color-mix(in oklab, var(--primary) 55%, transparent) 20%, transparent 44%);
   --gradient-subscribe: linear-gradient(100deg, oklch(0.95 0.06 95), oklch(0.87 0.11 82));
   --shadow-subscribe: 0 6px 18px -8px var(--vip);
   --gradient-hot: linear-gradient(135deg, oklch(0.6 0.23 25), oklch(0.62 0.22 12));
@@ -207,9 +211,9 @@
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.145 0.005 264);
+  --sidebar: oklch(0.2 0.004 264);
   --sidebar-foreground: oklch(0.82 0.005 264);
-  --sidebar-primary: oklch(0.68 0.2 252);
+  --sidebar-primary: oklch(0.615 0.211 256);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.24 0.05 280);
   --sidebar-accent-foreground: oklch(0.99 0 0);
@@ -260,7 +264,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    font-family: var(--font-sans);
   }
 }
 
@@ -725,17 +729,29 @@
 /* Youku-style website: uninterrupted artwork, discreet controls, compact posters. */
 .movie-hover-preview { animation: movie-preview-enter 160ms ease-out; }
 @keyframes movie-preview-enter { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
-.youku-header { background: linear-gradient(180deg, color-mix(in oklab, var(--background) 98%, transparent), color-mix(in oklab, var(--background) 90%, transparent)); }
+.youku-header { background: var(--background); }
 .youku-header .search-glow { background: none; animation: none; box-shadow: none; }
-@media (min-width: 64rem) {
-  .youku-header .search-glow > div { background: transparent; backdrop-filter: none; }
-  .youku-header .search-glow { padding: 0; }
-  .youku-header a, .youku-header button { box-shadow: none; }
-  .youku-header a[href="/developer"] { background: transparent; color: var(--muted-foreground); }
-  .youku-header a[href^="https://livetv"] { background: transparent; color: var(--muted-foreground); }
-  .youku-header button[aria-label="Login"] { background: color-mix(in oklab, var(--foreground) 10%, transparent); color: var(--foreground); text-transform: none; font-weight: 500; }
-}
 @media (prefers-reduced-motion: reduce) { .movie-hover-preview { animation: none; } }
+
+@utility poster-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 8px;
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 24px 12px;
+  }
+}
+@utility poster-ribbon { background-image: var(--gradient-ribbon); }
+@utility section-title {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--foreground);
+  @media (width >= 40rem) { font-size: 22px; }
+}
+@utility vip-card { background-image: var(--gradient-vip-card); }
+@utility vip-button { background-image: var(--gradient-vip); }
 
 /* Developer guide (/doc) */
 .api-doc { color: var(--foreground); font-size: 14px; line-height: 1.65; }

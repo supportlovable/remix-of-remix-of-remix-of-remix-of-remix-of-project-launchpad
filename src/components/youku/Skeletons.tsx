@@ -2,8 +2,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function CardSkeleton({ block = false }: { block?: boolean }) {
   return (
-    <div className={block ? "w-full" : "w-[150px] shrink-0 sm:w-[176px]"}>
-      <Skeleton className="aspect-[3/4] w-full rounded-md" />
+    <div className={block ? "w-full" : "w-[calc((100vw-3rem)/3)] shrink-0 sm:w-[168px]"}>
+      <Skeleton className="aspect-[3/4] w-full rounded-lg" />
       <Skeleton className="mt-2 h-3.5 w-4/5 rounded" />
       <Skeleton className="mt-1.5 h-3 w-2/5 rounded" />
     </div>
@@ -12,7 +12,7 @@ export function CardSkeleton({ block = false }: { block?: boolean }) {
 
 export function RowSkeleton({ count = 7, heading = true }: { count?: number; heading?: boolean }) {
   return (
-    <section className="mt-8">
+    <section className="mt-8 lg:mt-10">
       {heading && <Skeleton className="mb-3 h-6 w-40 rounded" />}
       <div className="scrollbar-none flex gap-3 overflow-hidden pb-1 pr-5">
         {Array.from({ length: count }).map((_, i) => (
@@ -25,7 +25,7 @@ export function RowSkeleton({ count = 7, heading = true }: { count?: number; hea
 
 export function GridSkeleton({ count = 12 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-9">
+    <div className="poster-grid">
       {Array.from({ length: count }).map((_, i) => (
         <CardSkeleton key={i} block />
       ))}

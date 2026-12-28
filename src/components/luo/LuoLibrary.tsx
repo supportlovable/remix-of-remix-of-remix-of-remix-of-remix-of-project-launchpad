@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Play, ShieldCheck, Sparkles } from "lucide-react";
 import {
   listAllEpisodes,
   listLuoTitles,
@@ -12,6 +11,7 @@ import { matchesVj, vjInfo } from "@/lib/vj";
 import { LuoHero } from "@/components/luo/LuoHero";
 import { HoverPreview } from "@/components/youku/HoverPreview";
 import { UploadPreview } from "@/components/youku/UploadPreview";
+import { PosterFrame, PosterText } from "@/components/youku/PosterCard";
 
 export function LuoLibrary({ language, vj = "" }: { language: LuoLanguage; vj?: string }) {
   const q = useQuery({
@@ -85,7 +85,7 @@ export function LuoLibrary({ language, vj = "" }: { language: LuoLanguage; vj?: 
     <div className="space-y-8">
       {language === "luo" && <LuoHero language={language} items={items.filter((t) => t.poster_url || t.backdrop_url).slice(0, 6)} />}
       {q.isLoading && (
-        <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-9">
+        <div className="poster-grid">
           {Array.from({ length: 12 }).map((_, i) => (
             <div key={i} className="aspect-[3/4] animate-pulse rounded-md bg-muted" />
           ))}
@@ -109,10 +109,11 @@ export function LuoLibrary({ language, vj = "" }: { language: LuoLanguage; vj?: 
         .filter((s) => s.rows.length > 0)
         .map((section) => (
           <section key={section.label}>
-            <h2 className="mb-3 text-[15px] font-bold text-foreground">{section.label}</h2>
-            <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-9">
+            <h2 className="section-title mb-3 sm:mb-4">{section.label}</h2>
+            <div className="poster-grid">
               {section.rows.map((item, idx) => {
                 const eps = freshTags.get(item.id);
+                const vj = vjInfo(item.vj);
                 const to = language === "luo" ? "/luo/$id" : language === "teso" ? "/teso/$id" : "/luganda/$id";
                 return (
                   <HoverPreview key={item.id} label={item.title} content={() => <UploadPreview item={item} to={to} />}>
@@ -124,53 +125,14 @@ export function LuoLibrary({ language, vj = "" }: { language: LuoLanguage; vj?: 
                     {...(idx === 0 ? { "data-tour": "first-poster" } : {})}
                     className="group block"
                   >
-            <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-muted ring-1 ring-border transition-transform group-hover:-translate-y-1 group-hover:ring-brand">
-                      {item.poster_url ? (
-                        <img
-                          src={item.poster_url}
-                          alt={item.title}
-                          loading="eager"
-                          decoding="async"
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <div className="grid size-full place-items-center px-2 text-center text-xs text-muted-foreground">
-                          {item.title}
-                        </div>
-                      )}
-                      {vjInfo(item.vj) && (
-                        <span
-                          className={`absolute left-0 top-0 z-10 max-w-[86%] truncate rounded-br-lg bg-gradient-to-r px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-white shadow-[0_2px_8px_-2px_rgba(0,0,0,0.7)] sm:text-[10px] ${vjInfo(item.vj)!.gradient}`}
-                        >
-                          {vjInfo(item.vj)!.name}
-                        </span>
-                      )}
-                      <span className="absolute right-1 top-1 rounded bg-brand px-1.5 py-0.5 text-[10px] font-black uppercase text-brand-foreground">
-                        {item.kind === "series" ? "Series" : "Movie"}
-                      </span>
-                      {eps?.length ? (
-                        <span
-                          className="absolute left-0 top-[22px] z-10 flex max-w-[90%] items-center gap-1 rounded-br-lg bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-500 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-black shadow-[0_2px_8px_-2px_rgba(16,185,129,0.7)] sm:top-[26px] sm:text-[10px]"
-                        >
-                          <Sparkles className="size-2.5" />
-                          EP {eps.join(", ")}
-                        </span>
-                      ) : null}
-                      <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-6 text-[10px] font-semibold text-white/90">
-                        <ShieldCheck className="size-3 text-brand" /> Uploaded by admin
-                      </span>
-                      <span className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100">
-                        <Play className="size-8 fill-white text-white drop-shadow" />
-                      </span>
-                    </div>
-                    <p className="mt-2 truncate text-[13px] text-muted-foreground group-hover:text-foreground">
-                      {item.title}
-                    </p>
-                    <p className="truncate text-[11px] text-muted-foreground/70">
-                      {[item.vj ? `VJ ${item.vj}` : null, item.year, item.genre]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
+                    <PosterFrame
+                      src={item.poster_url}
+                      alt={item.title}
+                      corner={vj ? { label: vj.name, className: `bg-gradient-to-r ${vj.gradient}` } : null}
+                      tag={eps?.length ? { label: `New EP ${eps.join(", ")}`, gold: true } : null}
+                      info={[item.kind === "series" ? "Series" : "Movie", item.year].filter(Boolean).join(" · ")}
+                    />
+                    <PosterText title={item.title} sub={[item.vj ? `VJ ${item.vj}` : null, item.genre].filter(Boolean).join(" · ")} />
                   </Link>
                   )}
                   </HoverPreview>

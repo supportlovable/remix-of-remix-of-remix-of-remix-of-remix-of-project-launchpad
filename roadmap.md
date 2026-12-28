@@ -107,3 +107,10 @@
 - [x] New Movie max app for Android TV / Google TV with remote navigation; download on /app.
 - [x] Windows desktop app 2.7.0 rebuilt, uploaded to R2 and linked from the download buttons.
 - [ ] Try the phone, TV and Windows apps on real devices (cannot be run in the build sandbox).
+
+## Full Youku look (owner: "import everything")
+- [ ] Theme colours and font measured from Youku
+- [ ] Header and labelled left sidebar
+- [ ] Poster cards, rows and grids everywhere
+- [ ] Play page for movies and series (catalog and uploads)
+- [ ] Check computer and phone sizes; hero carousel design unchanged

@@ -1,12 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Star } from "lucide-react";
-import { Sidebar } from "@/components/youku/Sidebar";
-import { TopBar } from "@/components/youku/TopBar";
-import { MobileNav } from "@/components/youku/MobileNav";
+import { Star } from "lucide-react";
+import { EpisodePanel, MemberCard, PlayDetails, PlayLayout, PlayNotice, SideList, SideRow } from "@/components/youku/PlayLayout";
+import { MediaCard } from "@/components/youku/MediaCard";
 import { Player } from "@/components/youku/Player";
-import { Rail } from "@/components/youku/Rail";
 import { getAudioVariants, getRelated, getTitle } from "@/lib/catalog.functions";
 import { sourcesAny, titleAny } from "@/lib/catalog-client";
 import { catalogMediaUrl, subtitleUrl } from "@/lib/download";
@@ -254,178 +252,178 @@ function WatchPage() {
 
   if (!title) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="mx-auto max-w-[1200px] space-y-4 p-4">
-          <div className="aspect-video w-full animate-pulse rounded-2xl bg-muted" />
-          <div className="h-6 w-1/2 animate-pulse rounded bg-muted" />
-          <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
-        </div>
-      </div>
+      <PlayLayout
+        player={<div className="aspect-video w-full animate-pulse bg-muted" />}
+        panel={
+          <div className="space-y-4">
+            <div className="h-7 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+            <div className="h-10 w-full animate-pulse rounded bg-muted" />
+          </div>
+        }
+      />
     );
   }
 
+  const others = (related.data ?? []).filter((item) => item.id !== id);
+  const beside = others.slice(0, 5);
+  const under = others.length > 5 ? others.slice(5, 20) : others;
+
   return (
-    <div className="min-h-screen bg-background">
-      <Sidebar />
-      <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-[56px] lg:h-14">
-          <TopBar />
-        </div>
-
-        <main className="px-3 pb-28 sm:px-4 lg:px-2 lg:pb-16">
-          <Link
-            to="/"
-            className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" /> Back home
-          </Link>
-
-          <div className={`mt-3 flex flex-col gap-6 ${theater ? "" : "lg:flex-row"}`}>
-            <div className="min-w-0 flex-1">
-              {loadingStream ? (
-                <div className="aspect-video w-full animate-pulse rounded-[1.25rem] bg-muted" />
-              ) : playSrc ? (
-                <div data-watch-player className="sticky top-0 z-[60] -mx-3 overflow-hidden bg-black pt-[env(safe-area-inset-top)] sm:-mx-4 lg:relative lg:z-auto lg:mx-0 lg:border lg:border-border lg:pt-0">
-                  {!canPlay && <SubscribeGate title={title.title} />}
-                  <Player
-                    src={canPlay ? playSrc : ""}
-                    playbackKey={`${playId}:${season}:${episode}`}
-                    poster={title.backdrop ?? undefined}
-                    title={title.title}
-                    subtitles={subtitles}
-                    fileQualities={qualities}
-                    activeQuality={active?.id ?? ""}
-                    onQualityChange={(id) => {
-                      const index = (sources.data ?? []).findIndex((s) => s.id === id);
-                      if (index >= 0) setSourceIndex(index);
-                    }}
-                    onDirectError={tryAnotherDirectSource}
-                    theater={theater}
-                    onTheater={() => setTheater((v) => !v)}
-                  />
-                </div>
-              ) : (
-                <div className="grid aspect-video w-full place-items-center rounded-[1.25rem] bg-card px-6 text-center text-sm text-muted-foreground">
-                  MovieBox has not provided an unlocked full movie file for this title or episode.
-                </div>
-              )}
-
-              {(variants.data?.length ?? 0) > 1 && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                    Audio
-                  </span>
-                  {variants.data!.map((variant) => (
-                    <button
-                      key={variant.id}
-                      onClick={() => setAudioId(variant.id)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${
-                        variant.id === playId
-                          ? "bg-brand text-brand-foreground ring-brand"
-                          : "bg-card text-muted-foreground ring-border hover:text-foreground"
-                      }`}
-                    >
-                      {variant.original ? "Original" : variant.language}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <h1 className="mt-4 text-xl font-black tracking-tight text-foreground sm:text-2xl">
-                {title.title}
-              </h1>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
-                {title.rating && (
-                  <span className="flex items-center gap-1 text-foreground">
-                    <Star className="size-3.5 fill-current text-vip" />
-                    {title.rating}
-                  </span>
-                )}
-                {[title.year, title.genre, title.duration, title.country, title.language]
-                  .filter(Boolean)
-                  .map((bit) => (
-                    <span key={String(bit)}>· {bit}</span>
-                  ))}
-              </div>
-
-              <TitleActions
-                titleId={id}
-                titleName={title.title}
-                description={title.description}
-                cast={title.cast}
-                sources={sources.data ?? []}
-                downloadName={season > 0 ? `${title.title} S${season}E${episode}` : title.title}
-                shareImage={title.backdrop}
-                catalogId={playId}
-                season={season}
-                episode={episode}
-                seasons={title.seasons}
-              />
-
-              {!!related.data?.length && (
-                <div className="hidden lg:block">
-                  <Rail
-                    title="You may also like"
-                    items={related.data.filter((item) => item.id !== id).slice(0, 18)}
-                  />
-                </div>
-              )}
-            </div>
-
-            {!!title.seasons.length && (
-              <aside className="w-full shrink-0 lg:w-[320px]">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">
-                  Episodes
-                </h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {title.seasons.map((s) => (
-                    <button
-                      key={s.season}
-                      onClick={() => {
-                        setSeason(s.season);
-                        setEpisode(1);
-                      }}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${
-                        s.season === season
-                          ? "bg-brand text-brand-foreground ring-brand"
-                          : "bg-card text-muted-foreground ring-border hover:text-foreground"
-                      }`}
-                    >
-                      Season {s.season}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-6 lg:grid-cols-5">
-                  {Array.from({ length: episodeCount }, (_, i) => i + 1).map((ep) => (
-                    <button
-                      key={ep}
-                      onClick={() => setEpisode(ep)}
-                      className={`h-9 rounded text-xs font-semibold ring-1 transition ${
-                        ep === episode
-                          ? "bg-brand text-brand-foreground ring-brand"
-                          : "bg-card text-muted-foreground ring-border hover:text-foreground"
-                      }`}
-                    >
-                      {ep}
-                    </button>
-                  ))}
-                </div>
-              </aside>
-            )}
-
-            {/* On mobile the related rail sits under the episodes, not above them. */}
-            {!!related.data?.length && (
-              <div className="w-full lg:hidden">
-                <Rail
-                  title="You may also like"
-                  items={related.data.filter((item) => item.id !== id).slice(0, 18)}
-                />
-              </div>
-            )}
+    <PlayLayout
+      theater={theater}
+      player={
+        loadingStream ? (
+          <div className="aspect-video w-full animate-pulse bg-muted" />
+        ) : playSrc ? (
+          <div data-watch-player className="relative overflow-hidden bg-black pt-[env(safe-area-inset-top)] lg:pt-0">
+            {!canPlay && <SubscribeGate title={title.title} />}
+            <Player
+              src={canPlay ? playSrc : ""}
+              playbackKey={`${playId}:${season}:${episode}`}
+              poster={title.backdrop ?? undefined}
+              title={title.title}
+              subtitles={subtitles}
+              fileQualities={qualities}
+              activeQuality={active?.id ?? ""}
+              onQualityChange={(id) => {
+                const index = (sources.data ?? []).findIndex((s) => s.id === id);
+                if (index >= 0) setSourceIndex(index);
+              }}
+              onDirectError={tryAnotherDirectSource}
+              theater={theater}
+              onTheater={() => setTheater((v) => !v)}
+            />
           </div>
-        </main>
-      </div>
-      <MobileNav />
-    </div>
+        ) : (
+          <PlayNotice>A full movie file is not available yet for this title or episode.</PlayNotice>
+        )
+      }
+      panel={
+        <>
+          <PlayDetails
+            title={title.title}
+            highlight={
+              title.rating ? (
+                <span className="flex items-center gap-1 text-foreground/70">
+                  <Star className="size-3.5 fill-current text-vip" />
+                  {title.rating}
+                </span>
+              ) : null
+            }
+            meta={[title.year, title.genre, title.duration, title.country, title.language]}
+            description={title.description}
+          />
+
+          <TitleActions
+            titleId={id}
+            titleName={title.title}
+            description={title.description}
+            cast={title.cast}
+            sources={sources.data ?? []}
+            downloadName={season > 0 ? `${title.title} S${season}E${episode}` : title.title}
+            shareImage={title.backdrop}
+            catalogId={playId}
+            season={season}
+            episode={episode}
+            seasons={title.seasons}
+          />
+
+          {(variants.data?.length ?? 0) > 1 && (
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-foreground/40">Audio</span>
+              {variants.data!.map((variant) => (
+                <button
+                  key={variant.id}
+                  type="button"
+                  aria-pressed={variant.id === playId}
+                  onClick={() => setAudioId(variant.id)}
+                  className={`rounded px-2.5 py-1.5 text-xs transition-colors ${
+                    variant.id === playId
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-foreground/[0.05] text-foreground/60 hover:text-foreground"
+                  }`}
+                >
+                  {variant.original ? "Original" : variant.language}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <MemberCard />
+
+          {!!title.seasons.length && (
+            <EpisodePanel
+              key={`${id}:${season}`}
+              seasons={title.seasons.map((s) => ({
+                key: String(s.season),
+                label: `Season ${s.season}`,
+                active: s.season === season,
+                onPick: () => {
+                  setSeason(s.season);
+                  setEpisode(1);
+                },
+              }))}
+              episodes={Array.from({ length: episodeCount }, (_, i) => i + 1).map((ep) => ({
+                key: String(ep),
+                number: ep,
+                active: ep === episode,
+                onPick: () => setEpisode(ep),
+              }))}
+            />
+          )}
+
+          <SideList
+            title="Related videos"
+            items={beside}
+            render={(item) => (
+              <Link key={item.id} to="/watch/$id" params={{ id: watchSlug(item) }} className="block">
+                <SideRow
+                  image={item.backdrop ?? item.poster}
+                  title={item.title}
+                  meta={[item.type === "series" ? "Series" : "Movie", item.year].filter(Boolean).join(" · ")}
+                />
+              </Link>
+            )}
+          />
+        </>
+      }
+      below={
+        <>
+          {!!title.cast.length && (
+            <div className="scrollbar-none flex gap-4 overflow-x-auto">
+              <span className="grid h-11 shrink-0 place-items-center rounded-full bg-foreground/[0.14] px-6 text-base font-medium text-foreground">
+                Cast
+              </span>
+              {title.cast.map((person) => (
+                <span
+                  key={`${person.name}-${person.character ?? ""}`}
+                  className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-foreground/[0.04] py-0.5 pl-0.5 pr-4 text-base text-foreground/75"
+                >
+                  <span className="grid size-10 place-items-center overflow-hidden rounded-full bg-muted text-sm">
+                    {person.avatar ? (
+                      <img src={person.avatar} alt="" width={40} height={40} loading="lazy" className="size-full object-cover" />
+                    ) : (
+                      person.name.slice(0, 1)
+                    )}
+                  </span>
+                  {person.name}
+                </span>
+              ))}
+            </div>
+          )}
+          {!!under.length && (
+            <section className="mt-6">
+              <h2 className="section-title mb-3 sm:mb-4">Recommended for you</h2>
+              <div className="poster-grid">
+                {under.map((item) => (
+                  <MediaCard key={item.id} item={item} block />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      }
+    />
   );
 }

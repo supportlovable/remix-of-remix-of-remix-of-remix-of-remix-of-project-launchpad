@@ -92,8 +92,8 @@ function BrowsePage() {
     <div className="min-h-screen bg-background">
       <Sidebar />
       <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-14"><TopBar /></div>
-        <main className="px-3 pb-28 sm:px-4 lg:px-8 lg:pb-16">
+        <div className="relative h-14 lg:h-[76px]"><TopBar /></div>
+        <main className="px-3 pb-28 sm:px-4 lg:px-12 lg:pb-16">
           <h1 className="sr-only">Browse</h1>
           <section className="mt-4 divide-y divide-border/40">
             <FilterRow label="Type" options={TYPES} value={search.type} onPick={(v) => set({ type: v as S["type"] })} all={false} />
@@ -102,7 +102,7 @@ function BrowsePage() {
             <FilterRow label="Year" options={pair(YEARS.slice(0, 12))} value={search.year} onPick={(v) => set({ year: v })} />
             <FilterRow label="Sort by" options={SORTS} value={search.sort} onPick={(v) => set({ sort: v as S["sort"] })} all={false} />
           </section>
-          <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
+          <div className="mt-5 poster-grid">
             {q.data
               ? unique.map((item) => <MediaCard key={item.id} item={item} block />)
               : Array.from({ length: 16 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-md bg-muted" />)}

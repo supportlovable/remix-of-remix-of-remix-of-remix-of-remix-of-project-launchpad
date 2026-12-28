@@ -95,7 +95,7 @@ function MusicPage() {
     <div className="min-h-screen bg-background">
       <Sidebar />
       <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-[56px] lg:h-14"><TopBar /></div>
+        <div className="relative h-[56px] lg:h-[76px]"><TopBar /></div>
         <main className="px-3 pb-40 sm:px-4 lg:px-8 lg:pb-32">
           <Hero paidSlides={paidSlides} featured={featured} onPlay={playSong} onUpload={startUpload} />
 

@@ -98,11 +98,11 @@ function SearchPage() {
     <div className="min-h-screen bg-background">
       <Sidebar />
       <div className="lg:pl-[var(--sidebar-w)]">
-        <div className="relative h-[96px] lg:h-14">
+        <div className="relative h-[96px] lg:h-[76px]">
           <TopBar />
         </div>
 
-        <main className="px-3 pb-28 sm:px-4 lg:px-2 lg:pb-16">
+        <main className="px-3 pb-28 sm:px-4 lg:px-12 lg:pb-16">
           {!native && <form
             onSubmit={submit}
             className="mt-4 flex h-14 items-center gap-3 rounded-2xl bg-foreground/10 px-4 ring-1 ring-border backdrop-blur-md lg:hidden"
@@ -130,7 +130,7 @@ function SearchPage() {
             ) : query.isPending && !libraryHits.length ? (
               <GridSkeleton />
             ) : query.data?.length || libraryHits.length ? (
-              <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-9">
+              <div className="poster-grid">
                 {libraryHits.map((hit) => (
                   <MediaCard
                     key={`${hit.tag.label}-${hit.item.id}`}
