@@ -167,7 +167,7 @@ export async function checkApiAccess(
   const hash = await getApiTokenHash();
   if (await tokenMatches(token, hash ?? null)) return admin("Earlier token");
   if (hash === undefined) {
-    return fail("This is an old-style API token that needs the database to check it, and the database is busy. Ask the site admin for a new key that always works.", 503, { "retry-after": "60" });
+    return fail("API permissions could not be verified. Please retry shortly.", 503, { "retry-after": "60" });
   }
   return fail("Invalid or missing API token", 401);
 }

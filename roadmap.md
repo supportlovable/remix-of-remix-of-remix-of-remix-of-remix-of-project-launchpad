@@ -1,14 +1,16 @@
 # Tasks
 
 ## Youku website presentation
-- [ ] Match the inspected charcoal theme, minimal header, large featured artwork and selectable poster strip.
-- [ ] Add expanded movie hover cards with existing subscription-aware playback and verify desktop/mobile presentation.
+- [x] Charcoal theme and minimal header; the owner's hero carousel stays unchanged.
+- [x] Hover cards on English movies and Luo uploads (home and /luo); play only for subscribers. Checked signed out on desktop and phone.
+- [ ] Hover cards on the Luganda, Teso and search pages.
+- [ ] Try preview playback with a real subscribed account.
 
 ## Public website protection
-- [ ] Block recognised AI crawlers/import tools without requiring visitor sign-in; verify normal browsing and blocked requests.
-- [ ] Make API permission outages fail closed and test key, master-switch and site checks, including expired caches.
-- [ ] Update crawler directives and API security documentation without promising total copy prevention.
-- [ ] Domain-level bot protection waits on the owner's Cloudflare answer and access; app checks alone cannot identify every disguised importer.
+- [x] Block self-identified AI crawlers and copying tools; normal browsers, search engines and the apps still load.
+- [x] API permission outages refuse access (503); owner asked whether to keep this or let valid keys keep working.
+- [x] Crawler directives and API guide updated; /doc.md stays open for the assistant links.
+- [ ] Stopping browser-like importers (including Lovable import) needs bot protection at the domain; waits on the owner's Cloudflare access.
 
 ## Deployment repair
 - [x] Remove the inherited duplicate build, align Cloudflare output paths, exclude the browser-only decoder from server files, and verify a production build and deployment dry run (compressed upload reduced from 6,223 to 2,609 KiB).

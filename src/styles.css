@@ -723,14 +723,9 @@
 }
 
 /* Youku-style website: uninterrupted artwork, discreet controls, compact posters. */
-.featured-caption-shade {
-  background: linear-gradient(90deg, color-mix(in oklab, var(--background) 88%, transparent), transparent 72%), linear-gradient(0deg, var(--background) 0%, color-mix(in oklab, var(--background) 94%, transparent) 24%, transparent 62%);
-}
-.featured-pick.is-active > div { outline: 2px solid var(--brand); outline-offset: -2px; }
-.featured-pick.is-active > span { color: var(--foreground); }
 .movie-hover-preview { animation: movie-preview-enter 160ms ease-out; }
 @keyframes movie-preview-enter { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
-.youku-header { background: linear-gradient(180deg, color-mix(in oklab, var(--background) 96%, transparent), color-mix(in oklab, var(--background) 60%, transparent)); }
+.youku-header { background: linear-gradient(180deg, color-mix(in oklab, var(--background) 98%, transparent), color-mix(in oklab, var(--background) 90%, transparent)); }
 .youku-header .search-glow { background: none; animation: none; box-shadow: none; }
 @media (min-width: 64rem) {
   .youku-header .search-glow > div { background: transparent; backdrop-filter: none; }

@@ -465,7 +465,8 @@ const cleanTitle = (raw: string) =>
     .trim();
 
 export function toItem(subject: any): CatalogItem | null {
-  if (!subject?.subjectId || !subject?.title) return null;
+  // Subject "0" is an outside advert banner ("Mega Sale"), not a title.
+  if (!subject?.subjectId || String(subject.subjectId) === "0" || !subject?.title) return null;
   rememberDetailPath(subject);
   return {
     id: String(subject.subjectId),

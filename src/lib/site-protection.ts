@@ -10,6 +10,8 @@ export const BLOCKED_AUTOMATION = [
 export function blockedAutomation(request: Request): boolean {
   // Do not challenge payment callbacks, writes or browser preflights.
   if (request.method !== "GET" && request.method !== "HEAD") return false;
+  // The public API guide stays readable: the "Ask ChatGPT / Claude" links open it, and it holds no data.
+  if (new URL(request.url).pathname === "/doc.md") return false;
   const agent = request.headers.get("user-agent") ?? "";
   return BLOCKED_AUTOMATION.some((name) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

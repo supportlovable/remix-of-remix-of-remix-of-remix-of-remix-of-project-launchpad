@@ -44,7 +44,7 @@ export function Rail({
           type="button"
           aria-label="Scroll left"
           onClick={() => scrollBy(-1)}
-          className="absolute left-0 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-background/80 text-foreground shadow-lg ring-1 ring-border transition-opacity group-hover/rail:opacity-100 group-focus-within/rail:opacity-100 [@media(hover:hover)]:opacity-0 sm:size-10"
+          className="absolute left-0 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-background/80 text-foreground opacity-0 shadow-lg ring-1 ring-border backdrop-blur-md transition-opacity group-hover/rail:opacity-100 sm:size-10"
         >
           <ChevronLeft className="size-4 sm:size-5" />
         </button>
@@ -52,7 +52,7 @@ export function Rail({
           type="button"
           aria-label="Scroll right"
           onClick={() => scrollBy(1)}
-          className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-background/80 text-foreground shadow-lg ring-1 ring-border transition-opacity group-hover/rail:opacity-100 group-focus-within/rail:opacity-100 [@media(hover:hover)]:opacity-0 sm:right-4 sm:size-10"
+          className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-background/80 text-foreground opacity-0 shadow-lg ring-1 ring-border backdrop-blur-md transition-opacity group-hover/rail:opacity-100 sm:right-4 sm:size-10"
         >
           <ChevronRight className="size-4 sm:size-5" />
         </button>

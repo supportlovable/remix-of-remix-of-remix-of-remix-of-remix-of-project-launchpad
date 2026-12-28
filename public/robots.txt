@@ -54,6 +54,7 @@ User-agent: GPTBot
 Disallow: /
 
 User-agent: ChatGPT-User
+Allow: /doc.md
 Disallow: /
 
 User-agent: OAI-SearchBot
@@ -78,12 +79,14 @@ User-agent: Amazonbot
 Disallow: /
 
 User-agent: Claude-User
+Allow: /doc.md
 Disallow: /
 
 User-agent: Claude-SearchBot
 Disallow: /
 
 User-agent: Perplexity-User
+Allow: /doc.md
 Disallow: /
 
 User-agent: Bytespider

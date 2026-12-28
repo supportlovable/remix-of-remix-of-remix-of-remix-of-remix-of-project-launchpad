@@ -10,6 +10,8 @@ import {
 } from "@/lib/luo";
 import { matchesVj, vjInfo } from "@/lib/vj";
 import { LuoHero } from "@/components/luo/LuoHero";
+import { HoverPreview } from "@/components/youku/HoverPreview";
+import { UploadPreview } from "@/components/youku/UploadPreview";
 
 export function LuoLibrary({ language, vj = "" }: { language: LuoLanguage; vj?: string }) {
   const q = useQuery({
@@ -111,10 +113,13 @@ export function LuoLibrary({ language, vj = "" }: { language: LuoLanguage; vj?: 
             <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-9">
               {section.rows.map((item, idx) => {
                 const eps = freshTags.get(item.id);
+                const to = language === "luo" ? "/luo/$id" : language === "teso" ? "/teso/$id" : "/luganda/$id";
                 return (
+                  <HoverPreview key={item.id} label={item.title} content={() => <UploadPreview item={item} to={to} />}>
+                  {(anchor) => (
                   <Link
-                    key={item.id}
-                    to={language === "luo" ? "/luo/$id" : language === "teso" ? "/teso/$id" : "/luganda/$id"}
+                    {...anchor}
+                    to={to}
                     params={{ id: item.id }}
                     {...(idx === 0 ? { "data-tour": "first-poster" } : {})}
                     className="group block"
@@ -167,6 +172,8 @@ export function LuoLibrary({ language, vj = "" }: { language: LuoLanguage; vj?: 
                         .join(" · ")}
                     </p>
                   </Link>
+                  )}
+                  </HoverPreview>
                 );
               })}
             </div>

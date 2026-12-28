@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { vjInfo } from "@/lib/vj";
 import { listLatestTitles, LANG_LABEL, type LuoLanguage } from "@/lib/luo";
 import { loadLatestPicks } from "@/lib/latest";
+import { HoverPreview } from "@/components/youku/HoverPreview";
+import { UploadPreview } from "@/components/youku/UploadPreview";
 
 const ROUTE = { luo: "/luo/$id", luganda: "/luganda/$id", teso: "/teso/$id" } as const;
 
@@ -31,8 +33,10 @@ export function LatestUploads() {
           </Link>
         ))}
         {items.map((t) => (
+          <HoverPreview key={t.id} label={t.title} content={() => <UploadPreview item={t} to={ROUTE[t.language as LuoLanguage]} />}>
+          {(anchor) => (
           <Link
-            key={t.id}
+            {...anchor}
             to={ROUTE[t.language as LuoLanguage]}
             params={{ id: t.id }}
             className="group block w-[30%] shrink-0 sm:w-[160px]"
@@ -54,6 +58,8 @@ export function LatestUploads() {
             </div>
             <p className="mt-2 truncate text-[13px] text-muted-foreground group-hover:text-foreground">{t.title}</p>
           </Link>
+          )}
+          </HoverPreview>
         ))}
       </div>
     </section>

@@ -25,4 +25,8 @@ describe("public browsing protection", () => {
     expect(response?.headers.get("cache-control")).toContain("no-store");
     expect(await response?.text()).toBe("");
   });
+  it("keeps the public API guide open to the assistants the guide page links to", () => {
+    expect(automationDenied(request("ChatGPT-User", "GET", "/doc.md"))).toBeNull();
+    expect(automationDenied(request("ChatGPT-User", "GET", "/doc.md.evil"))?.status).toBe(403);
+  });
 });
