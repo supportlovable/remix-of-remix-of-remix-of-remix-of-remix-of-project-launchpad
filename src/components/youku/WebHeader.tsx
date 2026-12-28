@@ -10,6 +10,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { db as supabase } from "@/lib/db";
 import { fdb } from "@/lib/fdb";
 import { InstallAppButton } from "./InstallAppButton";
+import { BROWSE_START } from "@/lib/browse-start";
 
 const tool = "flex shrink-0 flex-col items-center gap-1 text-[10px] leading-none text-foreground/60 transition-colors hover:text-foreground";
 const pill = "flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.08] px-4 text-sm transition-colors hover:bg-foreground/[0.14]";
@@ -32,6 +33,7 @@ function PlayTabs() {
         <Link
           key={tab.to}
           to={tab.to}
+          {...(tab.to === "/browse" ? { search: BROWSE_START } : {})}
           className={`${i > 0 ? "hidden xl:block" : ""} transition-colors ${active(tab.to) ? "text-foreground" : "text-foreground/60 hover:text-foreground"}`}
         >
           {tab.label}
@@ -44,7 +46,7 @@ function PlayTabs() {
         <DropdownMenuContent align="start" className="z-[80] w-44">
           {TABS.slice(1).map((tab) => (
             <DropdownMenuItem key={tab.to} asChild className="xl:hidden">
-              <Link to={tab.to}>{tab.label}</Link>
+              <Link to={tab.to} {...(tab.to === "/browse" ? { search: BROWSE_START } : {})}>{tab.label}</Link>
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem asChild><Link to="/category/$slug" params={{ slug: "movies" }}>Movies</Link></DropdownMenuItem>
@@ -129,7 +131,7 @@ export function WebHeader({ play = false, search }: { play?: boolean; search: Re
       <button type="button" onClick={openSubscribe} className={`${pill} text-vip`}>
         <Gem className="size-4" /> Subscribe
       </button>
-      <Link to="/browse" className={tool}>
+      <Link to="/browse" search={BROWSE_START} className={tool}>
         <ListFilter className="size-5" /> Filter
       </Link>
       <Link to="/downloads" className={tool}>

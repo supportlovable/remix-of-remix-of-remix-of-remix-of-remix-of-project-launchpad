@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MOVIEMAX_TV_URL } from "./MovieMaxTvPrompt";
+import { BROWSE_START } from "@/lib/browse-start";
 
 type PageTo = "/" | "/browse" | "/luo" | "/luganda" | "/teso" | "/music" | "/channels" | "/plans" | "/downloads" | "/tutorial";
 type Item = { label: string; icon: LucideIcon } & (
@@ -84,6 +85,7 @@ export function Sidebar() {
             <Link
               key={item.label}
               to={item.to ?? "/"}
+              {...(item.to === "/browse" ? { search: BROWSE_START } : {})}
               className={itemClass(active)}
               {...current}
               {...(item.to === "/luo" ? { "data-tour": "luo-tab" } : {})}
