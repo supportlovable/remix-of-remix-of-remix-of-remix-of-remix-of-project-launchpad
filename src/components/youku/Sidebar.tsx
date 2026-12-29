@@ -38,7 +38,7 @@ const ITEMS: Item[] = [
   { label: "Music", icon: Music2, to: "/music" },
   { label: "Live TV", icon: Tv, href: MOVIEMAX_TV_URL },
   { label: "Channels", icon: RadioTower, to: "/channels" },
-  { label: "Membership", icon: Gem, to: "/plans" },
+  { label: "Plans", icon: Gem, to: "/plans" },
   { label: "Downloads", icon: Download, to: "/downloads" },
   { label: "Tutorial", icon: CircleHelp, to: "/tutorial" },
 ];

@@ -475,7 +475,7 @@ export function toItem(subject: any): CatalogItem | null {
     year: subject.releaseDate ? String(subject.releaseDate).slice(0, 4) : null,
     poster: artworkUrl(subject.cover?.url, 400),
     backdrop: artworkUrl(subject.stills?.url ?? subject.cover?.url, 1440),
-    rating: subject.imdbRatingValue ? String(subject.imdbRatingValue) : null,
+    rating: Number(subject.imdbRatingValue) > 0 ? String(subject.imdbRatingValue) : null,
     genre: subject.genre ? String(subject.genre).split(",").slice(0, 3).join(" · ") : null,
     appointmentDate: subject.appointmentDate ? String(subject.appointmentDate) : null,
     booked: typeof subject.viewers === "number" ? subject.viewers : null,

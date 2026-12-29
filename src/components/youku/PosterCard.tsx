@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 /**
  * The Youku poster tile: 3:4 artwork with a blue corner ribbon (rating, rank),
@@ -31,11 +31,18 @@ export function PosterFrame({
   eager?: boolean;
   children?: ReactNode;
 }) {
+  // Artwork that fails to load shows the plain title tile instead of a broken image.
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   return (
     <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-card">
       {image ??
-        (src ? (
+        (src && src !== brokenSrc ? (
           <img
+            // Also catches artwork that failed before the page finished loading.
+            ref={(img) => {
+              if (img?.complete && img.naturalWidth === 0) setBrokenSrc(src);
+            }}
+            onError={() => setBrokenSrc(src)}
             src={src}
             alt={alt}
             loading={eager ? "eager" : "lazy"}

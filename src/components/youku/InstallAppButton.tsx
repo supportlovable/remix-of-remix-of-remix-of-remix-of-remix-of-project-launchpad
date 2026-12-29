@@ -159,8 +159,8 @@ export function InstallAppButton({ tool = false }: { tool?: boolean } = {}) {
   if (mode === "desktop") {
     // Real installable Windows desktop app (single setup .exe installer).
     return (
-      <span className="shrink-0 rounded-full bg-app-install" title="Install the Movie max desktop app for Windows">
-        <Button asChild size="sm" variant="secondary" className="h-9 w-auto gap-1 px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] max-[350px]:[&_svg]:hidden rounded-full bg-app-install font-bold uppercase tracking-normal text-app-install-foreground hover:bg-app-install/90 sm:h-8 sm:px-3.5 sm:text-[12px] [&_svg]:size-5 sm:[&_svg]:size-3.5">
+      <span className="shrink-0 rounded-full" title="Install the Movie max desktop app for Windows">
+        <Button asChild size="sm" variant="secondary" className="h-9 w-auto gap-1 px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] max-[350px]:[&_svg]:hidden rounded-full bg-foreground/[0.08] font-bold uppercase tracking-normal text-foreground/85 hover:bg-foreground/[0.14] sm:h-8 sm:px-3.5 sm:text-[12px] [&_svg]:size-5 sm:[&_svg]:size-3.5">
           <a href={desktopSetup.url} download={desktopSetup.filename} aria-label="Install the Movie max desktop app">
             <Download aria-hidden="true" strokeWidth={2} />
             <span className="inline">Install</span>
@@ -171,10 +171,10 @@ export function InstallAppButton({ tool = false }: { tool?: boolean } = {}) {
   }
   if (mode === "android") {
     return (
-      <span className="shrink-0 rounded-full bg-app-install" title="Download the Movie max app">
+      <span className="shrink-0 rounded-full" title="Download the Movie max app">
         <AndroidAppDialog open={androidOpen} onOpenChange={setAndroidOpen} />
         <Button size="sm" variant="secondary" onClick={() => setAndroidOpen(true)} aria-label="Download the Movie max app"
-          className="h-9 w-auto gap-1 px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] max-[350px]:[&_svg]:hidden rounded-full bg-app-install font-bold uppercase tracking-normal text-app-install-foreground hover:bg-app-install/90 sm:h-8 sm:w-auto sm:px-3.5 sm:text-[12px] [&_svg]:size-5 sm:[&_svg]:size-3.5">
+          className="h-9 w-auto gap-1 px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] max-[350px]:[&_svg]:hidden rounded-full bg-foreground/[0.08] font-bold uppercase tracking-normal text-foreground/85 hover:bg-foreground/[0.14] sm:h-8 sm:w-auto sm:px-3.5 sm:text-[12px] [&_svg]:size-5 sm:[&_svg]:size-3.5">
           <Download aria-hidden="true" strokeWidth={2} />
           <span className="inline">App</span>
         </Button>
@@ -183,10 +183,10 @@ export function InstallAppButton({ tool = false }: { tool?: boolean } = {}) {
   }
   if (installed) return null;
   return (
-    <span className="shrink-0 rounded-full bg-app-install" title={!prompt ? "App installation is not available in this browser yet" : "Install MOVIE MAX"}>
+    <span className="shrink-0 rounded-full" title={!prompt ? "App installation is not available in this browser yet" : "Install MOVIE MAX"}>
       <Button size="sm" variant="secondary" onClick={() => void install()} disabled={installed || !prompt || busy}
         aria-label={installed ? "App installed" : "Download app"}
-        className="h-9 w-auto gap-1 px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] max-[350px]:[&_svg]:hidden rounded-full bg-app-install font-bold uppercase tracking-normal text-app-install-foreground hover:bg-app-install/90 disabled:opacity-100 sm:h-8 sm:w-auto sm:px-3.5 sm:text-[12px] [&_svg]:size-5 sm:[&_svg]:size-3.5">
+        className="h-9 w-auto gap-1 px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] max-[350px]:[&_svg]:hidden rounded-full bg-foreground/[0.08] font-bold uppercase tracking-normal text-foreground/85 hover:bg-foreground/[0.14] disabled:opacity-100 sm:h-8 sm:w-auto sm:px-3.5 sm:text-[12px] [&_svg]:size-5 sm:[&_svg]:size-3.5">
         <Download aria-hidden="true" strokeWidth={2} />
         <span className="inline">App</span>
       </Button>

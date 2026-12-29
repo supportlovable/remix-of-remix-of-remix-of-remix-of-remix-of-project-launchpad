@@ -56,6 +56,7 @@ function PlayTabs() {
           <DropdownMenuItem asChild><Link to="/channels">Channels</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/plans">Membership</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/tutorial">Tutorial</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild className="2xl:hidden"><Link to="/developer">Developer API</Link></DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </nav>
@@ -131,7 +132,7 @@ export function WebHeader({ play = false, search }: { play?: boolean; search: Re
       <button type="button" onClick={openSubscribe} className={`${pill} text-vip`}>
         <Gem className="size-4" /> Subscribe
       </button>
-      <Link to="/browse" search={BROWSE_START} className={tool}>
+      <Link to="/browse" search={BROWSE_START} className={`${tool} ${play ? "max-2xl:hidden" : ""}`}>
         <ListFilter className="size-5" /> Filter
       </Link>
       <Link to="/downloads" className={tool}>
@@ -141,7 +142,7 @@ export function WebHeader({ play = false, search }: { play?: boolean; search: Re
         <Tv className="size-5" /> Live TV
       </a>
       <InstallAppButton tool />
-      <Link to="/developer" aria-label="Developer dashboard" className={tool}>
+      <Link to="/developer" aria-label="Developer dashboard" className={`${tool} ${play ? "max-2xl:hidden" : ""}`}>
         <Code2 className="size-5" /> API
       </Link>
       <Account />

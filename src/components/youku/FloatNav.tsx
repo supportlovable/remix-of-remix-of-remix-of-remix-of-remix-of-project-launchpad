@@ -105,8 +105,9 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
         <InstallAppButton />
         <Button
           type="button"
+          variant="ghost"
           onClick={openSubscribe}
-          className="subscribe-original grid h-10 max-[380px]:h-9 max-[340px]:h-8 shrink-0 place-items-center rounded-full px-2 max-[380px]:px-1.5 max-[380px]:text-[10px] max-[340px]:px-1 max-[340px]:text-[9px] text-[11px] font-bold uppercase tracking-normal text-vip-foreground transition hover:brightness-105 sm:h-8 sm:px-3.5 sm:text-[12px]"
+          className="bg-foreground/[0.08] grid h-10 max-[380px]:h-9 max-[340px]:h-8 shrink-0 place-items-center rounded-full px-2 max-[380px]:px-1.5 max-[380px]:text-[10px] max-[340px]:px-1 max-[340px]:text-[9px] text-[11px] font-bold uppercase tracking-normal text-vip transition hover:bg-foreground/[0.14] hover:text-vip sm:h-8 sm:px-3.5 sm:text-[12px]"
         >
           <span className="flex items-center gap-1">
             <Crown className="size-3.5 max-[350px]:hidden" />
@@ -119,7 +120,7 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
           target="_blank"
           rel="noopener"
           aria-label="Live TV"
-          className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-livetv px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] text-[12px] font-bold uppercase text-livetv-foreground transition hover:brightness-110 sm:h-8 sm:w-auto sm:px-3.5"
+          className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-foreground/[0.08] px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] text-[12px] font-bold uppercase text-foreground/85 transition hover:bg-foreground/[0.14] sm:h-8 sm:w-auto sm:px-3.5"
         >
           <span className="flex items-center gap-1">
             <Tv className="size-4 max-[350px]:hidden sm:size-3.5" />
@@ -188,9 +189,10 @@ export function FloatNav({ onSearch }: { onSearch?: () => void } = {}) {
         ) : (
           <Button
             type="button"
+            variant="ghost"
             onClick={() => setAuthOpen(true)}
             aria-label="Login"
-            className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-foreground px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] text-[12px] font-black uppercase tracking-wide text-background transition hover:opacity-90 sm:h-8 sm:w-auto sm:px-3.5"
+            className="grid h-9 w-auto shrink-0 place-items-center rounded-full bg-foreground/[0.08] px-2 max-[350px]:h-8 max-[350px]:px-1.5 max-[350px]:text-[10px] text-[12px] font-black uppercase tracking-wide text-foreground/85 transition hover:bg-foreground/[0.14] hover:text-foreground sm:h-8 sm:w-auto sm:px-3.5"
           >
             <span className="flex items-center gap-1">
               <LogIn className="size-3.5 max-[350px]:hidden" />
